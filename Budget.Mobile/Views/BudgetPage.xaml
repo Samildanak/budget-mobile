@@ -1,46 +1,210 @@
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              x:DataType="viewmodels:BudgetViewModel"
              x:Class="Budget.Mobile.Views.BudgetPage"
              Title="Suivi Budget"
-             BackgroundColor="#F5F5F5">
+             BackgroundColor="{StaticResource PageBackground}">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Définir le Budget" 
+        <ToolbarItem Text="Définir le Budget"
                      Order="Primary"
                      Command="{Binding AllerVersEditionCommand}"/>
     </ContentPage.ToolbarItems>
 
-    <Grid RowDefinitions="Auto, *">
-        <Frame Grid.Row="0" Margin="10" Padding="15" BackgroundColor="White" CornerRadius="10">
-            <Label Text="{Binding TitreSanteBudgetaire}"
-                   HorizontalOptions="Center" FontAttributes="Bold"/>
-        </Frame>
+    <Grid RowDefinitions="Auto, Auto, *" Padding="{OnIdiom Desktop=16, Default=10}" RowSpacing="12" MaximumWidthRequest="1050">
 
-        <CollectionView Grid.Row="1" ItemsSource="{Binding LignesBudget}">
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="viewmodels:BudgetRow">
-                    <Frame Margin="10,5" Padding="15" CornerRadius="10" BackgroundColor="White">
-                        <VerticalStackLayout Spacing="5">
+        <!-- Bandeau d'erreur -->
+        <Border Grid.Row="0"
+                IsVisible="{Binding HasErreur}"
+                Style="{StaticResource ErrorBannerBorder}">
+            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                <Label Grid.Column="0"
+                       Text="{Binding MessageErreur}"
+                       TextColor="{StaticResource DangerDark}"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+                <Button Grid.Column="1"
+                        Text="Réessayer"
+                        Command="{Binding ChargerBudgetCommand}"
+                        BackgroundColor="{StaticResource Danger}"
+                        TextColor="White"
+                        FontSize="12"
+                        HeightRequest="34"
+                        Padding="12,0"
+                        CornerRadius="8" />
+            </Grid>
+        </Border>
 
-                            <Grid ColumnDefinitions="*, Auto">
-                                <Label Grid.Column="0" Text="{Binding Nom}" FontAttributes="Bold" FontSize="16"/>
-                                <Label Grid.Column="1" Text="{Binding DetailsReste}" TextColor="{Binding CouleurBarre}" FontAttributes="Bold"/>
-                            </Grid>
+        <!-- En-tête + Synthèse globale -->
+        <Border Grid.Row="1" Style="{StaticResource HeaderCardBorder}">
+            <VerticalStackLayout Spacing="14">
+                <Grid ColumnDefinitions="{OnIdiom Desktop='*, Auto', Default='*'}"
+                      RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                      ColumnSpacing="12"
+                      RowSpacing="10">
+                    <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
+                        <Label Text="{Binding TitreSanteBudgetaire}"
+                               TextColor="{StaticResource White}"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+                        <Label Text="Report mensuel symétrique (Jan → Déc) • Touchez une catégorie pour son graphique"
+                               TextColor="{StaticResource PrimaryDark}"
+                               FontSize="12" />
+                    </VerticalStackLayout>
 
-                            <ProgressBar Progress="{Binding ProgressionBarre}" 
-                                         ProgressColor="{Binding CouleurBarre}"
-                                         ScaleY="2"  
-                                         Margin="0,5"/>
-                            <Label Text="{Binding DetailsCompteur}" 
-                                   TextColor="Gray" 
-                                   FontSize="12" 
-                                   HorizontalOptions="End"/>
-                        </VerticalStackLayout>
-                    </Frame>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                    <Button Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                            Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                            Text="Définir le Budget"
+                            Command="{Binding AllerVersEditionCommand}"
+                            BackgroundColor="{StaticResource PrimaryLight}"
+                            TextColor="{StaticResource White}"
+                            FontSize="12"
+                            HeightRequest="36"
+                            Padding="14,0"
+                            CornerRadius="8"
+                            HorizontalOptions="{OnIdiom Desktop=End, Default=Start}"
+                            VerticalOptions="Center" />
+                </Grid>
+
+                <BoxView IsVisible="{Binding HasLignes}" HeightRequest="1" Color="{StaticResource PrimaryLight}" />
+
+                <Grid IsVisible="{Binding HasLignes}"
+                      ColumnDefinitions="{OnIdiom Desktop='*, *, *, *', Default='*, *'}"
+                      RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                      ColumnSpacing="12"
+                      RowSpacing="10">
+                    <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
+                        <Label Text="Dépensé ce mois" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                        <Label Text="{Binding TotalDepenseMois, StringFormat='{0:C0}'}"
+                               TextColor="{StaticResource White}"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="2">
+                        <Label Text="Disponible (avec report)" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                        <Label Text="{Binding TotalDisponibleMois, StringFormat='{0:C0}'}"
+                               TextColor="{StaticResource PrimarySoft}"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                         Grid.Column="{OnIdiom Desktop=2, Default=0}"
+                                         Spacing="2">
+                        <Label Text="Reste global cumulé" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                        <Label Text="{Binding TotalResteGlobal, StringFormat='{0:C0}'}"
+                               TextColor="{Binding TotalResteCouleur}"
+                               FontSize="18"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                         Grid.Column="{OnIdiom Desktop=3, Default=1}"
+                                         Spacing="2">
+                        <Label Text="Santé" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                        <Label Text="{Binding DepassementsResume}"
+                               TextColor="{StaticResource White}"
+                               FontSize="13"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                    </VerticalStackLayout>
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Liste des catégories -->
+        <Grid Grid.Row="2">
+            <CollectionView ItemsSource="{Binding LignesBudget}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodels:BudgetRow">
+                        <Border Margin="0,5" Style="{StaticResource CardBorder}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:BudgetViewModel}}, Path=OuvrirStatsCategorieCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="1" VerticalOptions="Center">
+                                        <Label Text="{Binding Nom}"
+                                               TextColor="{StaticResource TextPrimary}"
+                                               FontAttributes="Bold"
+                                               FontSize="15"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding PlafondMensuelTexte}"
+                                               TextColor="{StaticResource TextMuted}"
+                                               FontSize="12" />
+                                    </VerticalStackLayout>
+
+                                    <Label Grid.Column="1"
+                                           Text="{Binding DetailsReste}"
+                                           TextColor="{Binding CouleurBarre}"
+                                           FontAttributes="Bold"
+                                           FontSize="14"
+                                           VerticalOptions="Center" />
+
+                                    <Button Grid.Column="2"
+                                            Text="📊"
+                                            BackgroundColor="{StaticResource SurfaceSubtle}"
+                                            TextColor="{StaticResource Primary}"
+                                            WidthRequest="34"
+                                            HeightRequest="32"
+                                            Padding="0"
+                                            CornerRadius="8"
+                                            VerticalOptions="Center"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:BudgetViewModel}}, Path=OuvrirStatsCategorieCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+
+                                <ProgressBar Progress="{Binding ProgressionBarre}"
+                                             ProgressColor="{Binding CouleurBarre}"
+                                             ScaleY="1.8"
+                                             Margin="0,3" />
+
+                                <Label Text="{Binding DetailsCompteur}"
+                                       TextColor="{StaticResource TextSecondary}"
+                                       FontSize="12"
+                                       HorizontalOptions="End" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- État vide -->
+            <Border IsVisible="{Binding ShowEmptyState}"
+                    Style="{StaticResource CardBorder}"
+                    VerticalOptions="Center"
+                    HorizontalOptions="Center"
+                    Padding="30">
+                <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                    <Label Text="🎯" FontSize="38" HorizontalTextAlignment="Center" />
+                    <Label Text="Aucun budget défini pour cette période"
+                           FontAttributes="Bold"
+                           FontSize="15"
+                           TextColor="{StaticResource TextPrimary}"
+                           HorizontalTextAlignment="Center" />
+                    <Button Text="Configurer mes plafonds"
+                            Command="{Binding AllerVersEditionCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            Padding="18,0" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Chargement -->
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{StaticResource Primary}"
+                               HeightRequest="42"
+                               WidthRequest="42"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+        </Grid>
+
     </Grid>
 </ContentPage>

@@ -10,6 +10,7 @@ namespace Budget.Mobile
             Routing.RegisterRoute(nameof(EditBudgetPage), typeof(EditBudgetPage));
             Routing.RegisterRoute(nameof(CreateProjetPage), typeof(CreateProjetPage));
             Routing.RegisterRoute(nameof(ProjetDetailPage), typeof(ProjetDetailPage));
+            Routing.RegisterRoute(nameof(ImportPdfPage), typeof(ImportPdfPage));
         }
     }
 }

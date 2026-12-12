@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
@@ -5,72 +6,307 @@
              xmlns:micro="clr-namespace:Microcharts.Maui;assembly=Microcharts.Maui"
              x:DataType="viewmodels:DashboardViewModel"
              x:Class="Budget.Mobile.Views.DashboardPage"
-             Title="Tableau de Bord"
-             BackgroundColor="#F5F5F5">
-    <Grid RowDefinitions="Auto, Auto, *" Padding="20" RowSpacing="20">
+             Title="Tableau de bord"
+             BackgroundColor="{StaticResource PageBackground}">
 
-        <Frame Grid.Row="0" BackgroundColor="#2C3E50" CornerRadius="20" HasShadow="True" HeightRequest="150">
-            <VerticalStackLayout VerticalOptions="Center" Spacing="5">
-                <Label Text="Solde Total" TextColor="#AAAAAA" HorizontalOptions="Center"/>
-                <Label Text="{Binding Solde, StringFormat='{0:C}'}" 
-                       TextColor="White" 
-                       FontSize="40" 
-                       FontAttributes="Bold" 
-                       HorizontalOptions="Center"/>
-            </VerticalStackLayout>
-        </Frame>
+    <ScrollView>
+        <VerticalStackLayout Padding="{OnIdiom Desktop=20, Default=12}" Spacing="14" MaximumWidthRequest="1200">
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="15">
+            <!-- Bandeau d'erreur -->
+            <Border IsVisible="{Binding HasErreur}" Style="{StaticResource ErrorBannerBorder}">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                    <Label Grid.Column="0"
+                           Text="{Binding MessageErreur}"
+                           TextColor="{StaticResource DangerDark}"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                    <Button Grid.Column="1"
+                            Text="Réessayer"
+                            Command="{Binding ChargerDonneesCommand}"
+                            BackgroundColor="{StaticResource Danger}"
+                            TextColor="White"
+                            FontSize="12"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            CornerRadius="8" />
+                </Grid>
+            </Border>
 
-            <Frame Grid.Column="0" CornerRadius="15" Padding="15">
-                <VerticalStackLayout>
-                    <Label Text="Entrées" TextColor="Gray" FontSize="12"/>
-                    <Label Text="{Binding TotalRevenus, StringFormat='{0:C}'}" 
-                           TextColor="#27AE60" FontSize="20" FontAttributes="Bold"/>
-                </VerticalStackLayout>
-            </Frame>
+            <!-- Bannière Solde + Sélecteur de mois + Actions rapides -->
+            <Border Style="{StaticResource HeaderCardBorder}">
+                <Grid RowDefinitions="Auto, Auto" RowSpacing="16">
 
-            <Frame Grid.Column="1" CornerRadius="15" Padding="15">
-                <VerticalStackLayout>
-                    <Label Text="Sorties" TextColor="Gray" FontSize="12"/>
-                    <Label Text="{Binding TotalDepenses, StringFormat='{0:C}'}" 
-                           TextColor="#E74C3C" FontSize="20" FontAttributes="Bold"/>
-                </VerticalStackLayout>
-            </Frame>
-        </Grid>
+                    <FlexLayout Grid.Row="0"
+                                Direction="Row"
+                                Wrap="Wrap"
+                                JustifyContent="SpaceBetween"
+                                AlignItems="Center">
+                        <!-- Navigation mois précédent / suivant -->
+                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center" Margin="0,0,8,6">
+                            <Button Text="&lt;"
+                                    Command="{Binding ChangerMoisCommand}"
+                                    CommandParameter="{x:Int32 -1}"
+                                    BackgroundColor="{StaticResource PrimaryLight}"
+                                    TextColor="{StaticResource White}"
+                                    FontSize="16"
+                                    WidthRequest="36"
+                                    HeightRequest="36"
+                                    CornerRadius="8"
+                                    Padding="0" />
 
-        <Frame Grid.Row="2" CornerRadius="20" Padding="15" Margin="0,10,0,0" BackgroundColor="White">
-            <Grid ColumnDefinitions="2*, 1*">
-                <micro:ChartView Grid.Column="0" 
-                         Chart="{Binding GraphiqueDepenses}" 
-                         HeightRequest="200"/>
+                            <Label Text="{Binding TitreMoisSelectionne}"
+                                   TextColor="{StaticResource White}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   HorizontalTextAlignment="Center"
+                                   WidthRequest="138" />
 
-                <CollectionView Grid.Column="1" 
-                        ItemsSource="{Binding MaLegende}"
-                        VerticalOptions="Center">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="models:ItemLegende">
-                            <HorizontalStackLayout Spacing="8" Margin="0,4">
+                            <Button Text="&gt;"
+                                    Command="{Binding ChangerMoisCommand}"
+                                    CommandParameter="{x:Int32 1}"
+                                    BackgroundColor="{StaticResource PrimaryLight}"
+                                    TextColor="{StaticResource White}"
+                                    FontSize="16"
+                                    WidthRequest="36"
+                                    HeightRequest="36"
+                                    CornerRadius="8"
+                                    Padding="0" />
 
-                                <BoxView Color="{Binding Couleur}" 
-                                 HeightRequest="12" 
-                                 WidthRequest="12" 
-                                 CornerRadius="3"
-                                 VerticalOptions="Center"/>
+                            <Button Text="Aujourd'hui"
+                                    IsVisible="{Binding EstPasMoisCourant}"
+                                    Command="{Binding RevenirMoisCourantCommand}"
+                                    BackgroundColor="Transparent"
+                                    BorderColor="{StaticResource PrimaryDark}"
+                                    BorderWidth="1"
+                                    TextColor="{StaticResource PrimarySoft}"
+                                    FontSize="11"
+                                    HeightRequest="32"
+                                    Padding="10,0"
+                                    CornerRadius="8" />
+                        </HorizontalStackLayout>
 
-                                <Label Text="{Binding Nom}" 
-                               FontSize="11" 
-                               TextColor="Gray"
-                               VerticalOptions="Center"
-                               LineBreakMode="TailTruncation"/>
+                        <!-- Actions rapides -->
+                        <HorizontalStackLayout Spacing="8" VerticalOptions="Center" Margin="0,0,0,6">
+                            <Button Text="📄 Importer PDF"
+                                    Command="{Binding ImporterPdfRapideCommand}"
+                                    BackgroundColor="{StaticResource PrimaryLight}"
+                                    TextColor="{StaticResource White}"
+                                    FontSize="12"
+                                    HeightRequest="36"
+                                    Padding="12,0"
+                                    CornerRadius="8" />
+                            <Button Text="+ Ajouter"
+                                    Command="{Binding AllerVersAjouterCommand}"
+                                    BackgroundColor="{StaticResource SuccessDark}"
+                                    TextColor="{StaticResource White}"
+                                    FontSize="12"
+                                    HeightRequest="36"
+                                    Padding="14,0"
+                                    CornerRadius="8" />
+                        </HorizontalStackLayout>
+                    </FlexLayout>
 
-                            </HorizontalStackLayout>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                    <!-- KPIs du mois dans la bannière -->
+                    <Grid Grid.Row="1"
+                          ColumnDefinitions="{OnIdiom Desktop='1.4*, *, *', Default='*, *'}"
+                          RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                          ColumnSpacing="12"
+                          RowSpacing="12">
+                        <VerticalStackLayout Grid.Row="0"
+                                             Grid.Column="0"
+                                             Grid.ColumnSpan="{OnIdiom Desktop=1, Default=2}"
+                                             Spacing="2">
+                            <Label Text="Solde du mois" TextColor="{StaticResource PrimaryDark}" FontSize="12" />
+                            <Label Text="{Binding Solde, StringFormat='{0:C}'}"
+                                   TextColor="{Binding SoldeCouleur}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="{OnIdiom Desktop=34, Default=30}"
+                                   FontAttributes="Bold" />
+                        </VerticalStackLayout>
+
+                        <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                BackgroundColor="{StaticResource PrimaryLight}"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="12,10"
+                                VerticalOptions="Center">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Entrées" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                                <Label Text="{Binding TotalRevenus, StringFormat='+ {0:C}'}"
+                                       TextColor="{StaticResource Success}"
+                                       FontFamily="OpenSansSemibold"
+                                       FontSize="{OnIdiom Desktop=20, Default=17}"
+                                       FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                Grid.Column="{OnIdiom Desktop=2, Default=1}"
+                                BackgroundColor="{StaticResource PrimaryLight}"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="12,10"
+                                VerticalOptions="Center">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="Sorties" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                                <Label Text="{Binding TotalDepenses, StringFormat='- {0:C}'}"
+                                       TextColor="#F87171"
+                                       FontFamily="OpenSansSemibold"
+                                       FontSize="{OnIdiom Desktop=20, Default=17}"
+                                       FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+
+                </Grid>
+            </Border>
+
+            <!-- Zone principale : 2 colonnes sur Desktop, empilée sur Mobile -->
+            <Grid ColumnDefinitions="{OnIdiom Desktop='1.15*, 0.85*', Default='*'}"
+                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                  ColumnSpacing="16"
+                  RowSpacing="16">
+
+                <!-- Colonne gauche : Donut + Légende enrichie -->
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}" MinimumHeightRequest="300">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Répartition des dépenses" Style="{StaticResource SubHeadline}" />
+
+                        <Grid MinimumHeightRequest="240">
+                            <Grid IsVisible="{Binding HasDepensesMois}"
+                                  ColumnDefinitions="{OnIdiom Desktop='1.1*, 1.1*', Default='*'}"
+                                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                                  ColumnSpacing="12"
+                                  RowSpacing="12">
+                                <micro:ChartView Grid.Row="0"
+                                                 Grid.Column="0"
+                                                 Chart="{Binding GraphiqueDepenses}"
+                                                 HeightRequest="{OnIdiom Desktop=240, Default=210}"
+                                                 VerticalOptions="Center" />
+
+                                <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                                     Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                                     BindableLayout.ItemsSource="{Binding MaLegende}"
+                                                     VerticalOptions="Center"
+                                                     Spacing="8">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ItemLegende">
+                                            <HorizontalStackLayout Spacing="8">
+                                                <BoxView Color="{Binding Couleur}"
+                                                         HeightRequest="12"
+                                                         WidthRequest="12"
+                                                         CornerRadius="3"
+                                                         VerticalOptions="Center" />
+                                                <Label Text="{Binding Nom}"
+                                                       FontSize="12"
+                                                       TextColor="{StaticResource TextSecondary}"
+                                                       VerticalOptions="Center"
+                                                       LineBreakMode="TailTruncation" />
+                                            </HorizontalStackLayout>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <VerticalStackLayout IsVisible="{Binding ShowEmptyChart}"
+                                                 VerticalOptions="Center"
+                                                 HorizontalOptions="Center"
+                                                 Spacing="8"
+                                                 Padding="20">
+                                <Label Text="📊" FontSize="36" HorizontalTextAlignment="Center" />
+                                <Label Text="Aucune dépense sur ce mois"
+                                       FontAttributes="Bold"
+                                       FontSize="15"
+                                       TextColor="{StaticResource TextPrimary}"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+
+                            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                               IsVisible="{Binding IsBusy}"
+                                               Color="{StaticResource Primary}"
+                                               HeightRequest="40"
+                                               WidthRequest="40"
+                                               HorizontalOptions="Center"
+                                               VerticalOptions="Center" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Colonne droite : 6 dernières transactions du mois -->
+                <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                        Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                        Style="{StaticResource CardBorder}"
+                        MinimumHeightRequest="260">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <Label Grid.Column="0" Text="Dernières transactions" Style="{StaticResource SubHeadline}" VerticalOptions="Center" />
+                            <Button Grid.Column="1"
+                                    Text="Voir tout →"
+                                    Command="{Binding AllerVersHistoriqueCommand}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="32"
+                                    Padding="10,0"
+                                    FontSize="12" />
+                        </Grid>
+
+                        <VerticalStackLayout IsVisible="{Binding HasDernieresTransactions}"
+                                             BindableLayout.ItemsSource="{Binding DernieresTransactions}"
+                                             Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:Depense">
+                                    <Border Padding="10,8"
+                                            StrokeShape="RoundRectangle 10"
+                                            Stroke="{StaticResource DividerColor}"
+                                            BackgroundColor="{StaticResource PageBackground}">
+                                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                                            <VerticalStackLayout Grid.Column="0" Spacing="1">
+                                                <Label Text="{Binding Description}"
+                                                       TextColor="{StaticResource TextPrimary}"
+                                                       FontAttributes="Bold"
+                                                       FontSize="13"
+                                                       LineBreakMode="TailTruncation" />
+                                                <HorizontalStackLayout Spacing="5">
+                                                    <Label Text="{Binding Categorie, Converter={StaticResource CatNameConverter}}"
+                                                           TextColor="{StaticResource TextSecondary}"
+                                                           FontSize="11" />
+                                                    <Label Text="•" TextColor="{StaticResource Gray300}" FontSize="11" />
+                                                    <Label Text="{Binding Date_Depense, StringFormat='{0:dd MMM}'}"
+                                                           TextColor="{StaticResource TextMuted}"
+                                                           FontSize="11" />
+                                                </HorizontalStackLayout>
+                                            </VerticalStackLayout>
+
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding MontantFormate}"
+                                                   TextColor="{Binding CouleurAffichage}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="13"
+                                                   VerticalOptions="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout IsVisible="{Binding ShowEmptyTransactions}"
+                                             VerticalOptions="Center"
+                                             HorizontalOptions="Center"
+                                             Spacing="6"
+                                             Margin="0,50,0,0">
+                            <Label Text="🧾" FontSize="32" HorizontalTextAlignment="Center" />
+                            <Label Text="Aucun mouvement ce mois-ci"
+                                   TextColor="{StaticResource TextMuted}"
+                                   FontSize="13"
+                                   HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
 
             </Grid>
-        </Frame>
 
-    </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

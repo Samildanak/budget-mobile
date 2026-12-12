@@ -1,15 +1,17 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Budget.Mobile.Helpers;
 using Budget.Mobile.Models;
 using Budget.Mobile.Services;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Budget.Mobile.ViewModels;
 
-// Reçoit le paramètre d'URL "id" transmis par Shell (ex: ProjetDetailPage?id=3)
 [QueryProperty(nameof(ProjetId), "id")]
 public class ProjetDetailViewModel : BindableObject
 {
@@ -26,8 +28,15 @@ public class ProjetDetailViewModel : BindableObject
         get => _projetId;
         set
         {
-            _projetId = value;
-            OnPropertyChanged();
+            if (_projetId != value)
+            {
+                _projetId = value;
+                OnPropertyChanged();
+                if (_projetId > 0)
+                {
+                    _ = ChargerDetailsAsync();
+                }
+            }
         }
     }
 
@@ -68,8 +77,15 @@ public class ProjetDetailViewModel : BindableObject
         {
             _solde = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(SoldeCouleur));
         }
     }
+
+    public Color SoldeCouleur => Solde >= 0m ? Color.FromArgb("#10B981") : Color.FromArgb("#FCA5A5");
+
+    public string NombreTransactionsTexte => Transactions.Count == 1
+        ? "1 transaction associée"
+        : $"{Transactions.Count} transactions associées";
 
     public bool IsBusy
     {
@@ -84,11 +100,15 @@ public class ProjetDetailViewModel : BindableObject
     public ObservableCollection<TransactionProjetItem> Transactions { get; } = new();
 
     public Command ChargerDetailsCommand { get; }
+    public ICommand ModifierProjetCommand { get; }
+    public ICommand SupprimerProjetCommand { get; }
 
     public ProjetDetailViewModel(DepenseService depenseService)
     {
         _depenseService = depenseService;
         ChargerDetailsCommand = new Command(async () => await ChargerDetailsAsync());
+        ModifierProjetCommand = new Command(async () => await ModifierProjetAsync());
+        SupprimerProjetCommand = new Command(async () => await SupprimerProjetAsync());
     }
 
     public async Task ChargerDetailsAsync()
@@ -107,13 +127,19 @@ public class ProjetDetailViewModel : BindableObject
                 TotalSorties = details.TotalSorties;
                 Solde = details.TotalEntrees - details.TotalSorties;
 
+                bool hasRoleInfo = (details.CategoriesEntrees?.Length ?? 0) > 0 ||
+                                   (details.CategoriesSorties?.Length ?? 0) > 0;
+
                 Transactions.Clear();
                 foreach (var t in details.Transactions)
                 {
-                    // Récupération du libellé personnalisé via CategoryHelper
                     string nomCategorie = Enum.IsDefined(typeof(TypeCategorie), t.Categorie)
                         ? CategoryHelper.GetNomAffichage((TypeCategorie)t.Categorie)
                         : "Autre";
+
+                    bool estEntreeProjet = hasRoleInfo
+                        ? (details.CategoriesEntrees?.Contains(t.Categorie) ?? false)
+                        : t.Est_Revenu;
 
                     Transactions.Add(new TransactionProjetItem
                     {
@@ -122,14 +148,56 @@ public class ProjetDetailViewModel : BindableObject
                         Description = string.IsNullOrWhiteSpace(t.Description) ? nomCategorie : t.Description,
                         CategorieNom = nomCategorie,
                         Montant = t.Montant,
-                        EstRevenu = t.Est_Revenu
+                        EstRevenu = estEntreeProjet
                     });
                 }
+
+                OnPropertyChanged(nameof(NombreTransactionsTexte));
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Erreur ChargerDetails: {ex.Message}");
+            Debug.WriteLine($"Erreur ChargerDetails : {ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ModifierProjetAsync()
+    {
+        if (ProjetId <= 0) return;
+        await Shell.Current.GoToAsync($"CreateProjetPage?id={ProjetId}");
+    }
+
+    private async Task SupprimerProjetAsync()
+    {
+        if (ProjetId <= 0 || IsBusy) return;
+
+        bool confirm = await Shell.Current.DisplayAlert(
+            "Supprimer le projet",
+            $"Voulez-vous vraiment supprimer le projet « {NomProjet} » ? Vos transactions existantes ne seront pas supprimées.",
+            "Supprimer",
+            "Annuler");
+
+        if (!confirm) return;
+
+        IsBusy = true;
+        try
+        {
+            bool ok = await _depenseService.DeleteProjetAsync(ProjetId);
+            if (ok)
+            {
+                await Shell.Current.GoToAsync("..");
+            }
+            else
+            {
+                await Shell.Current.DisplayAlert(
+                    "Erreur",
+                    "Impossible de supprimer le projet (vérifiez que budget-api est déployée).",
+                    "OK");
+            }
         }
         finally
         {
@@ -138,7 +206,6 @@ public class ProjetDetailViewModel : BindableObject
     }
 }
 
-// Modèle d'affichage pour les lignes de transaction
 public class TransactionProjetItem
 {
     public int Id { get; set; }

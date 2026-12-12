@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
@@ -6,157 +7,274 @@
              x:Class="Budget.Mobile.Views.AddTransactionPage"
              x:DataType="viewmodels:AddTransactionViewModel"
              Title="Nouvelle Transaction"
-             BackgroundColor="#F5F5F5">
+             BackgroundColor="{StaticResource PageBackground}">
 
     <ContentPage.Resources>
         <ResourceDictionary>
             <converters:CategoryNameConverter x:Key="CategoryNameConverter" />
-            <converters:IntToBoolConverter x:Key="IntToBoolConverter" />
         </ResourceDictionary>
     </ContentPage.Resources>
 
-    <ScrollView>
-        <VerticalStackLayout Spacing="20" Padding="20">
+    <Grid Padding="{OnIdiom Desktop=20, Default=12}" MaximumWidthRequest="1200">
+        <!-- Sur Desktop : 2 colonnes (Formulaire à gauche, Lot en attente à droite) -->
+        <Grid ColumnDefinitions="{OnIdiom Desktop='1.05*, 0.95*', Default='*'}" ColumnSpacing="20">
 
-            <Frame CornerRadius="15" BackgroundColor="White" Padding="20">
-                <VerticalStackLayout Spacing="15">
+            <!-- COLONNE GAUCHE : Import PDF + Formulaire de saisie -->
+            <ScrollView Grid.Column="0">
+                <VerticalStackLayout Spacing="14">
 
-                    <Grid ColumnDefinitions="*, Auto">
-                        <Label Text="Est-ce un revenu ?" VerticalOptions="Center" TextColor="Gray"/>
-                        <Switch Grid.Column="1" IsToggled="{Binding EstRevenu}" />
-                    </Grid>
+                    <Button Text="📄 Importer un relevé bancaire PDF"
+                            Command="{Binding ImporterPdfCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            HeightRequest="48"
+                            FontSize="15" />
 
-                    <BoxView HeightRequest="1" Color="#EEEEEE"/>
+                    <Border Style="{StaticResource CardBorder}" Padding="{OnIdiom Desktop=20, Default=14}">
+                        <VerticalStackLayout Spacing="14">
 
-                    <VerticalStackLayout>
-                        <Label Text="Description" TextColor="#2C3E50" FontAttributes="Bold"/>
-                        <Entry Text="{Binding Description, Mode=TwoWay}" Placeholder="Ex: Courses, Loyer..." />
+                            <!-- Boutons segmentés Dépense / Revenu -->
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
+                                <Button Grid.Column="0"
+                                        Text="Dépense"
+                                        Command="{Binding SetDepenseCommand}"
+                                        BackgroundColor="{Binding DepenseTabBg}"
+                                        TextColor="{Binding DepenseTabFg}"
+                                        FontSize="14"
+                                        HeightRequest="42"
+                                        CornerRadius="10" />
+                                <Button Grid.Column="1"
+                                        Text="Revenu"
+                                        Command="{Binding SetRevenuCommand}"
+                                        BackgroundColor="{Binding RevenuTabBg}"
+                                        TextColor="{Binding RevenuTabFg}"
+                                        FontSize="14"
+                                        HeightRequest="42"
+                                        CornerRadius="10" />
+                            </Grid>
 
-                        <!-- Liste des suggestions (S'affiche uniquement s'il y a des résultats) -->
-                        <Frame IsVisible="{Binding ADesSuggestions}" 
-                               BackgroundColor="#EAEAEA" 
-                               CornerRadius="5" 
-                               Padding="2" 
-                               HasShadow="True"
-                               Margin="0,2,0,0">            
-                            <CollectionView ItemsSource="{Binding Suggestions}">
-                                <CollectionView.ItemTemplate>
-                                    <DataTemplate x:DataType="models:Depense">
-                                        <Grid Padding="10">
-                                            <Grid.GestureRecognizers>
-                                                <TapGestureRecognizer 
-                                Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:AddTransactionViewModel}}, Path=SelectionnerSuggestionCommand}"
-                                CommandParameter="{Binding .}" />
-                                            </Grid.GestureRecognizers>
-                                            <StackLayout Orientation="Horizontal" Spacing="10">
-                                                <Label Text="{Binding Description}" FontAttributes="Bold" TextColor="Black" VerticalOptions="Center"/>
-                                                <Label Text="➔" TextColor="Gray" VerticalOptions="Center"/>
-                                                <!-- Utilisation de ton convertisseur pour afficher le joli nom de la catégorie -->
-                                                <Label Text="{Binding Categorie, Converter={StaticResource CategoryNameConverter}}" 
-                                   TextColor="#512BD4" 
-                                   FontSize="13"
-                                   VerticalOptions="Center"/>
-                                            </StackLayout>
-                                        </Grid>
-                                    </DataTemplate>
-                                </CollectionView.ItemTemplate>
-                            </CollectionView>
-                        </Frame>
-                    </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Description" TextColor="{StaticResource TextPrimary}" FontAttributes="Bold" FontSize="13" />
+                                <Border Style="{StaticResource InputContainerBorder}">
+                                    <Entry Text="{Binding Description, Mode=TwoWay}" Placeholder="Ex: Maxi, Loyer, Hydro-Québec..." />
+                                </Border>
 
-                    <VerticalStackLayout>
-                        <Label Text="Montant ($)" TextColor="#2C3E50" FontAttributes="Bold"/>
-                        <Entry Text="{Binding Montant}" Keyboard="Numeric" Placeholder="0.00" />
-                    </VerticalStackLayout>
+                                <!-- Suggestions d'autocomplétion -->
+                                <Border IsVisible="{Binding ADesSuggestions}"
+                                        BackgroundColor="{StaticResource SurfaceSubtle}"
+                                        Stroke="{StaticResource BorderColor}"
+                                        StrokeShape="RoundRectangle 10"
+                                        Padding="4"
+                                        Margin="0,4,0,0">
+                                    <CollectionView ItemsSource="{Binding Suggestions}">
+                                        <CollectionView.ItemTemplate>
+                                            <DataTemplate x:DataType="models:Depense">
+                                                <Grid Padding="10,8">
+                                                    <Grid.GestureRecognizers>
+                                                        <TapGestureRecognizer
+                                                            Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:AddTransactionViewModel}}, Path=SelectionnerSuggestionCommand}"
+                                                            CommandParameter="{Binding .}" />
+                                                    </Grid.GestureRecognizers>
+                                                    <HorizontalStackLayout Spacing="10">
+                                                        <Label Text="{Binding Description}" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                                                        <Label Text="➔" TextColor="{StaticResource TextMuted}" VerticalOptions="Center" />
+                                                        <Label Text="{Binding Categorie, Converter={StaticResource CategoryNameConverter}}"
+                                                               TextColor="{StaticResource Primary}"
+                                                               FontAttributes="Bold"
+                                                               FontSize="13"
+                                                               VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </CollectionView.ItemTemplate>
+                                    </CollectionView>
+                                </Border>
+                            </VerticalStackLayout>
 
-                    <VerticalStackLayout>
-                        <Label Text="Date" TextColor="#2C3E50" FontAttributes="Bold"/>
-                        <DatePicker Date="{Binding DateTransaction}" Format="dd MMMM yyyy"/>
-                    </VerticalStackLayout>
-
-                    <VerticalStackLayout>
-                        <Label Text="Catégorie" TextColor="#2C3E50" FontAttributes="Bold"/>
-                        <Picker Title="Choisir une catégorie"
-                                ItemsSource="{Binding Categories}"
-                                SelectedItem="{Binding CategorieSelectionnee}"
-                                ItemDisplayBinding="{Binding ., Converter={StaticResource CategoryNameConverter}}" />
-                    </VerticalStackLayout>
-
-                </VerticalStackLayout>
-            </Frame>
-
-            <Button Text="Ajouter la transaction" 
-                    Command="{Binding SauvegarderCommand}"
-                    BackgroundColor="#2C3E50"
-                    TextColor="White"
-                    CornerRadius="10"
-                    HeightRequest="50"
-                    FontSize="18"
-                    FontAttributes="Bold">
-                <Button.Triggers>
-                    <DataTrigger TargetType="Button" Binding="{Binding IsDesktop}" Value="True">
-                        <Setter Property="Text" Value="Ajouter à la liste 👇" />
-                        <Setter Property="BackgroundColor" Value="#512BD4" />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Button" Binding="{Binding IsDesktop}" Value="False">
-                        <Setter Property="Text" Value="Sauvegarder et Quitter" />
-                        <Setter Property="BackgroundColor" Value="Green" />
-                    </DataTrigger>
-                </Button.Triggers>
-            </Button>
-            <VerticalStackLayout IsVisible="{Binding IsDesktop}" Spacing="10" Margin="0,20,0,0">
-
-                <Label Text="Dépenses en attente de validation :" 
-                       FontAttributes="Bold" FontSize="18" TextColor="Gray"/>
-
-                <CollectionView ItemsSource="{Binding DepensesEnAttente}" HeightRequest="300">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="models:Depense">
-                            <Grid Padding="10" ColumnDefinitions="*, Auto, Auto">
-                                <VerticalStackLayout Grid.Column="0">
-                                    <Label Text="{Binding Description}" FontAttributes="Bold" />
-                                    <Label Text="{Binding Categorie}" FontSize="12" TextColor="Gray" />
+                            <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                                <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                    <Label Text="Montant ($)" TextColor="{StaticResource TextPrimary}" FontAttributes="Bold" FontSize="13" />
+                                    <Border Style="{StaticResource InputContainerBorder}">
+                                        <Entry Text="{Binding MontantTexte, Mode=TwoWay}"
+                                               Keyboard="Numeric"
+                                               Placeholder="0,00"
+                                               ReturnType="Done"
+                                               ReturnCommand="{Binding SauvegarderCommand}" />
+                                    </Border>
                                 </VerticalStackLayout>
 
-                                <Label Grid.Column="1" 
-                                       VerticalOptions="Center" 
-                                       Margin="0,0,15,0"
-                                       FontAttributes="Bold">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="True">
-                                            <Setter Property="TextColor" Value="Green" />
-                                            <Setter Property="Text" Value="{Binding Montant, StringFormat='+ {0:C}'}" />
-                                        </DataTrigger>
-
-                                        <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="False">
-                                            <Setter Property="TextColor" Value="Red" />
-                                            <Setter Property="Text" Value="{Binding Montant, StringFormat='- {0:C}'}" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-
-                                <Button Grid.Column="2" 
-                                        Text="🗑️" 
-                                        BackgroundColor="Transparent"
-                                        TextColor="Red"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:AddTransactionViewModel}}, Path=SupprimerLigneCommand}"
-                                        CommandParameter="{Binding .}" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                    <Label Text="Date" TextColor="{StaticResource TextPrimary}" FontAttributes="Bold" FontSize="13" />
+                                    <Border Style="{StaticResource InputContainerBorder}">
+                                        <DatePicker Date="{Binding DateTransaction}" Format="{OnIdiom Desktop='dd MMMM yyyy', Default='dd/MM/yyyy'}" />
+                                    </Border>
+                                </VerticalStackLayout>
                             </Grid>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                    <CollectionView.EmptyView>
-                        <Label Text="Aucune dépense dans la liste temporaire." HorizontalOptions="Center" TextColor="Silver"/>
-                    </CollectionView.EmptyView>
-                </CollectionView>
 
-                <Button Text="TOUT VALIDER VERS LA BDD" 
-                        Command="{Binding ValiderLeLotCommand}"
-                        BackgroundColor="DarkGreen"
-                        HeightRequest="60"
-                        FontSize="18"
-                        FontAttributes="Bold"
-                        IsEnabled="{Binding DepensesEnAttente.Count, Converter={StaticResource IntToBoolConverter}}" />
-            </VerticalStackLayout>
-        </VerticalStackLayout>
-    </ScrollView>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Catégorie" TextColor="{StaticResource TextPrimary}" FontAttributes="Bold" FontSize="13" />
+                                <Border Style="{StaticResource InputContainerBorder}">
+                                    <Picker ItemsSource="{Binding CategoriesOptions}"
+                                            ItemDisplayBinding="{Binding DisplayName}"
+                                            SelectedItem="{Binding CategorieSelectionneeOption, Mode=TwoWay}"
+                                            HorizontalOptions="Fill" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <BoxView HeightRequest="1" Color="{StaticResource DividerColor}" />
+
+                            <Grid ColumnDefinitions="*, Auto">
+                                <VerticalStackLayout VerticalOptions="Center" Spacing="1">
+                                    <Label Text="👻 Transaction fantôme" TextColor="{StaticResource GhostDark}" FontAttributes="Bold" FontSize="13" />
+                                    <Label Text="Visible dans l'historique mais exclue des statistiques et budgets" TextColor="{StaticResource TextMuted}" FontSize="11" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding EstFantome}" OnColor="{StaticResource Ghost}" />
+                            </Grid>
+
+                            <Button Text="Ajouter la transaction"
+                                    Command="{Binding SauvegarderCommand}"
+                                    BackgroundColor="{StaticResource Primary}"
+                                    TextColor="{StaticResource White}"
+                                    CornerRadius="12"
+                                    HeightRequest="48"
+                                    FontSize="15"
+                                    FontAttributes="Bold"
+                                    Margin="0,4,0,0">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsDesktop}" Value="True">
+                                        <Setter Property="Text" Value="Ajouter au lot →" />
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsDesktop}" Value="False">
+                                        <Setter Property="Text" Value="Sauvegarder et Quitter" />
+                                        <Setter Property="BackgroundColor" Value="{StaticResource SuccessDark}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+
+                        </VerticalStackLayout>
+                    </Border>
+
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- COLONNE DROITE (Desktop uniquement) : Lot en attente de validation -->
+            <Border Grid.Column="1"
+                    IsVisible="{Binding IsDesktop}"
+                    Style="{StaticResource CardBorder}">
+                <Grid RowDefinitions="Auto, Auto, *, Auto" RowSpacing="12">
+
+                    <VerticalStackLayout Grid.Row="0" Spacing="2">
+                        <Label Text="Lot en attente de validation" Style="{StaticResource SubHeadline}" />
+                        <Label Text="{Binding ResumeLotTexte}" Style="{StaticResource KpiLabel}" />
+                    </VerticalStackLayout>
+
+                    <!-- Totaux du lot en attente -->
+                    <Border Grid.Row="1"
+                            IsVisible="{Binding HasEnAttente}"
+                            BackgroundColor="{StaticResource SurfaceSubtle}"
+                            Stroke="{StaticResource BorderColor}"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="12,8">
+                        <Grid ColumnDefinitions="*, *">
+                            <HorizontalStackLayout Grid.Column="0" Spacing="6">
+                                <Label Text="Entrées :" TextColor="{StaticResource TextMuted}" FontSize="12" VerticalOptions="Center" />
+                                <Label Text="{Binding TotalEntreesLot, StringFormat='+ {0:C}'}"
+                                       TextColor="{StaticResource SuccessDark}"
+                                       FontAttributes="Bold"
+                                       FontSize="13"
+                                       VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+
+                            <HorizontalStackLayout Grid.Column="1" Spacing="6" HorizontalOptions="End">
+                                <Label Text="Sorties :" TextColor="{StaticResource TextMuted}" FontSize="12" VerticalOptions="Center" />
+                                <Label Text="{Binding TotalSortiesLot, StringFormat='- {0:C}'}"
+                                       TextColor="{StaticResource DangerDark}"
+                                       FontAttributes="Bold"
+                                       FontSize="13"
+                                       VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                    </Border>
+
+                    <!-- Liste des lignes en attente -->
+                    <CollectionView Grid.Row="2" ItemsSource="{Binding DepensesEnAttente}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:Depense">
+                                <Border Margin="0,4"
+                                        Padding="12,8"
+                                        StrokeShape="RoundRectangle 10"
+                                        Stroke="{StaticResource BorderColor}"
+                                        BackgroundColor="{StaticResource PageBackground}">
+                                    <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="1">
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{Binding Description}" FontAttributes="Bold" TextColor="{StaticResource TextPrimary}" FontSize="13" VerticalOptions="Center" />
+                                                <Label Text="👻" IsVisible="{Binding Est_Fantome}" TextColor="{StaticResource GhostDark}" FontSize="12" VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+                                            <HorizontalStackLayout Spacing="5">
+                                                <Label Text="{Binding Categorie, Converter={StaticResource CategoryNameConverter}}" FontSize="11" TextColor="{StaticResource TextSecondary}" />
+                                                <Label Text="•" TextColor="{StaticResource Gray300}" FontSize="11" />
+                                                <Label Text="{Binding Date_Depense, StringFormat='{0:dd/MM/yyyy}'}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+
+                                        <Label Grid.Column="1"
+                                               VerticalOptions="Center"
+                                               FontAttributes="Bold"
+                                               FontSize="14">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="True">
+                                                    <Setter Property="TextColor" Value="{StaticResource SuccessDark}" />
+                                                    <Setter Property="Text" Value="{Binding Montant, StringFormat='+ {0:C}'}" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="False">
+                                                    <Setter Property="TextColor" Value="{StaticResource DangerDark}" />
+                                                    <Setter Property="Text" Value="{Binding Montant, StringFormat='- {0:C}'}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+
+                                        <Button Grid.Column="2"
+                                                Text="🗑️"
+                                                BackgroundColor="{StaticResource DangerBg}"
+                                                TextColor="{StaticResource DangerDark}"
+                                                WidthRequest="34"
+                                                HeightRequest="34"
+                                                Padding="0"
+                                                CornerRadius="8"
+                                                VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:AddTransactionViewModel}}, Path=SupprimerLigneCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                        <CollectionView.EmptyView>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="8" Padding="20">
+                                <Label Text="📝" FontSize="36" HorizontalTextAlignment="Center" />
+                                <Label Text="Aucune transaction en attente"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource TextSecondary}"
+                                       HorizontalTextAlignment="Center" />
+                                <Label Text="Remplissez le formulaire à gauche puis appuyez sur Entrée ou cliquez sur « Ajouter au lot → »."
+                                       FontSize="12"
+                                       TextColor="{StaticResource TextMuted}"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </CollectionView.EmptyView>
+                    </CollectionView>
+
+                    <Button Grid.Row="3"
+                            Text="Tout valider vers la BDD"
+                            Command="{Binding ValiderLeLotCommand}"
+                            Style="{StaticResource SuccessButton}"
+                            HeightRequest="48"
+                            FontSize="15"
+                            IsEnabled="{Binding HasEnAttente}" />
+
+                </Grid>
+            </Border>
+
+        </Grid>
+    </Grid>
 </ContentPage>

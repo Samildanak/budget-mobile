@@ -1,5 +1,6 @@
 ﻿using Budget.Mobile.Services;
 using Budget.Mobile.ViewModels;
+using Budget.Mobile.ViewModels.Import;
 using Budget.Mobile.Views;
 using Microcharts.Maui;
 using Microsoft.Extensions.Logging;
@@ -25,8 +26,8 @@ namespace Budget.Mobile
 #endif
 
             builder.Services.AddSingleton<Budget.Mobile.Services.DepenseService>();
-
-            builder.Services.AddTransient<Budget.Mobile.ViewModels.DepensesViewModel>();
+            builder.Services.AddSingleton<DesjardinsPdfParserService>();
+            builder.Services.AddSingleton<CategoryInferenceService>();
 
             // 1. Dashboard (Accueil)
             builder.Services.AddTransient<DashboardPage>();
@@ -47,8 +48,16 @@ namespace Budget.Mobile
             builder.Services.AddTransient<CalendarPage>();
             builder.Services.AddTransient<CalendarViewModel>();
 
+            // 4b. Statistiques (Histogrammes par catégorie)
+            builder.Services.AddTransient<CategoryStatsPage>();
+            builder.Services.AddTransient<CategoryStatsViewModel>();
+
             builder.Services.AddTransient<AddTransactionPage>();
             builder.Services.AddTransient<AddTransactionViewModel>();
+
+            // Import PDF
+            builder.Services.AddTransient<ImportPdfViewModel>();
+            builder.Services.AddTransient<ImportPdfPage>();
 
             // 5. Projets
             builder.Services.AddTransient<ProjetsViewModel>();
@@ -61,8 +70,6 @@ namespace Budget.Mobile
             // 7. Détails d'un projet
             builder.Services.AddTransient<ProjetDetailViewModel>();
             builder.Services.AddTransient<ProjetDetailPage>();
-
-            builder.Services.AddTransient<MainPage>();
 
             return builder.Build();
         }

@@ -36,20 +36,37 @@ public class ProjetsViewModel : BindableObject
 
     public async Task ChargerProjetsAsync()
     {
+        if (IsBusy) return;
+
         try
         {
             IsBusy = true;
-            var liste = await _depenseService.GetProjetsAsync();
 
-            // On s'assure d'opérer sur le thread UI principal pour MAUI
-            MainThread.BeginInvokeOnMainThread(() =>
+            var projetsTask = _depenseService.GetProjetsAsync();
+            var depensesTask = _depenseService.GetDepensesAsync();
+            await Task.WhenAll(projetsTask, depensesTask);
+
+            var liste = projetsTask.Result;
+            var depenses = depensesTask.Result;
+
+            // Agrégation rapide par catégorie (les transactions fantômes restent incluses dans les Projets)
+            var totauxParCategorie = depenses
+                .GroupBy(d => (int)d.Categorie)
+                .ToDictionary(g => g.Key, g => g.Sum(d => d.Montant));
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
                 Items.Clear();
                 foreach (var p in liste)
                 {
-                    Items.Add(ProjetItem.DepuisProjet(p));
+                    decimal entrees = (p.Categories_Entrees ?? Array.Empty<int>())
+                        .Sum(catId => totauxParCategorie.TryGetValue(catId, out decimal val) ? val : 0m);
+
+                    decimal sorties = (p.Categories_Sorties ?? Array.Empty<int>())
+                        .Sum(catId => totauxParCategorie.TryGetValue(catId, out decimal val) ? val : 0m);
+
+                    Items.Add(ProjetItem.DepuisProjet(p, entrees, sorties));
                 }
-                // Toujours replacer le bouton d'ajout à la fin
                 Items.Add(ProjetItem.CreerBoutonAjout());
             });
         }

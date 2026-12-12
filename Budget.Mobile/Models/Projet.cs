@@ -17,6 +17,8 @@ public class ProjetDetailsDto
     public decimal TotalEntrees { get; set; }
     public decimal TotalSorties { get; set; }
     public decimal Solde { get; set; }
+    public int[] CategoriesEntrees { get; set; } = Array.Empty<int>();
+    public int[] CategoriesSorties { get; set; } = Array.Empty<int>();
     public List<DepenseDto> Transactions { get; set; } = new();
 }
 

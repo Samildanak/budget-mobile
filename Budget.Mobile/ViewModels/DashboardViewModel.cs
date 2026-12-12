@@ -1,118 +1,261 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using Budget.Mobile.Helpers;
+using Budget.Mobile.Models;
 using Budget.Mobile.Services;
-using System.Collections.ObjectModel;
+using Budget.Mobile.Views;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microcharts;
 using SkiaSharp;
-using Budget.Mobile.Models;
+using System.Collections.ObjectModel;
+using System.Globalization;
 
 namespace Budget.Mobile.ViewModels
-{ 
+{
     public partial class DashboardViewModel : ObservableObject
     {
         private readonly DepenseService _depenseService;
+        private static readonly CultureInfo CultureCa = new("fr-CA");
+        private List<Depense> _listeComplete = new();
 
-        [ObservableProperty]
-        private decimal _solde;
-
-        [ObservableProperty]
-        private decimal _totalRevenus;
-
-        [ObservableProperty]
-        private decimal _totalDepenses;
-
-        [ObservableProperty]
-        private Chart _graphiqueDepenses;
+        [ObservableProperty] private DateTime _moisSelectionne;
+        [ObservableProperty] private decimal _solde;
+        [ObservableProperty] private decimal _totalRevenus;
+        [ObservableProperty] private decimal _totalDepenses;
+        [ObservableProperty] private Chart? _graphiqueDepenses;
+        [ObservableProperty] private bool _isBusy;
+        [ObservableProperty] private string _messageErreur = string.Empty;
 
         public ObservableCollection<ItemLegende> MaLegende { get; } = new();
+        public ObservableCollection<Depense> DernieresTransactions { get; } = new();
+
+        public bool HasErreur => !string.IsNullOrWhiteSpace(MessageErreur);
+        public bool HasDepensesMois => MaLegende.Count > 0;
+        public bool ShowEmptyChart => !IsBusy && !HasErreur && !HasDepensesMois;
+        public bool HasDernieresTransactions => DernieresTransactions.Count > 0;
+        public bool ShowEmptyTransactions => !IsBusy && !HasErreur && !HasDernieresTransactions;
+
+        public bool EstPasMoisCourant
+        {
+            get
+            {
+                var now = DateTime.Now;
+                return MoisSelectionne.Year != now.Year || MoisSelectionne.Month != now.Month;
+            }
+        }
+
+        public string TitreMoisSelectionne
+        {
+            get
+            {
+                var mois = MoisSelectionne.ToString("MMMM yyyy", CultureCa);
+                return mois.Length > 0 ? char.ToUpper(mois[0]) + mois.Substring(1) : mois;
+            }
+        }
+
+        public Color SoldeCouleur => Solde >= 0m ? Colors.White : Color.FromArgb("#FCA5A5");
 
         public DashboardViewModel(DepenseService depenseService)
         {
             _depenseService = depenseService;
+            var now = DateTime.Now;
+            _moisSelectionne = new DateTime(now.Year, now.Month, 1);
+        }
+
+        partial void OnSoldeChanged(decimal value) => OnPropertyChanged(nameof(SoldeCouleur));
+
+        partial void OnMoisSelectionneChanged(DateTime value)
+        {
+            OnPropertyChanged(nameof(TitreMoisSelectionne));
+            OnPropertyChanged(nameof(EstPasMoisCourant));
+            MettreAJourAffichageMois();
+        }
+
+        partial void OnMessageErreurChanged(string value)
+        {
+            OnPropertyChanged(nameof(HasErreur));
+            OnPropertyChanged(nameof(ShowEmptyChart));
+            OnPropertyChanged(nameof(ShowEmptyTransactions));
+        }
+
+        partial void OnIsBusyChanged(bool value)
+        {
+            OnPropertyChanged(nameof(ShowEmptyChart));
+            OnPropertyChanged(nameof(ShowEmptyTransactions));
+        }
+
+        [RelayCommand]
+        private void ChangerMois(int deltaMois)
+        {
+            MoisSelectionne = MoisSelectionne.AddMonths(deltaMois);
+        }
+
+        [RelayCommand]
+        private void RevenirMoisCourant()
+        {
+            var now = DateTime.Now;
+            MoisSelectionne = new DateTime(now.Year, now.Month, 1);
+        }
+
+        [RelayCommand]
+        private async Task AllerVersAjouter()
+        {
+            await Shell.Current.GoToAsync("//AddTransactionPage");
+        }
+
+        [RelayCommand]
+        private async Task AllerVersHistorique()
+        {
+            await Shell.Current.GoToAsync("//TransactionsPage");
+        }
+
+        [RelayCommand]
+        private async Task ImporterPdfRapide()
+        {
+            try
+            {
+                var picked = await Budget.Mobile.Helpers.PdfPickerHelper.PickPdfAsync();
+                if (picked == null) return;
+
+                var navParams = new Dictionary<string, object>
+                {
+                    ["FilePath"] = picked.Value.LocalPath,
+                    ["FileName"] = picked.Value.DisplayFileName
+                };
+
+                await Shell.Current.GoToAsync(nameof(ImportPdfPage), navParams);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur ImporterPdfRapide : {ex.Message}");
+                await Shell.Current.DisplayAlert("Erreur", $"Impossible d'ouvrir le fichier PDF : {ex.Message}", "OK");
+            }
         }
 
         [RelayCommand]
         public async Task ChargerDonnees()
         {
-            var listeComplete = await _depenseService.GetDepensesAsync();
+            if (IsBusy) return;
+            IsBusy = true;
+            MessageErreur = string.Empty;
 
-            var now = DateTime.Now;
-            var listeMois = listeComplete
-                .Where(d => d.Date_Depense.Month == now.Month && d.Date_Depense.Year == now.Year)
+            try
+            {
+                _listeComplete = await _depenseService.GetDepensesAsync();
+                if (!string.IsNullOrWhiteSpace(_depenseService.LastError))
+                {
+                    MessageErreur = _depenseService.LastError;
+                }
+
+                MettreAJourAffichageMois();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur DashboardViewModel.ChargerDonnees : {ex.Message}");
+                MessageErreur = "Impossible de charger le tableau de bord.";
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private void MettreAJourAffichageMois()
+        {
+            var listeMois = _listeComplete
+                .Where(d => !d.Est_Fantome &&
+                            d.Date_Depense.Month == MoisSelectionne.Month &&
+                            d.Date_Depense.Year == MoisSelectionne.Year)
+                .OrderByDescending(d => d.Date_Depense)
+                .ThenByDescending(d => d.Id)
                 .ToList();
 
-            var dataTriee = listeMois // Utilise bien ta liste filtrée par mois !
+            decimal revenus = listeMois.Where(d => d.Est_Revenu).Sum(d => d.Montant);
+            decimal depenses = listeMois.Where(d => !d.Est_Revenu).Sum(d => d.Montant);
+
+            TotalRevenus = revenus;
+            TotalDepenses = depenses;
+            Solde = revenus - depenses;
+
+            // Top 6 dernières transactions du mois sélectionné
+            DernieresTransactions.Clear();
+            foreach (var tx in listeMois.Take(6))
+            {
+                DernieresTransactions.Add(tx);
+            }
+
+            // Répartition par catégorie (Top 6 + regroupement "Autres catégories" si > 7)
+            var dataTriee = listeMois
                 .Where(d => !d.Est_Revenu)
                 .GroupBy(d => d.Categorie)
-                .Select(g => new { Categorie = g.Key, Total = g.Sum(d => d.Montant)})
+                .Select(g => new { Nom = CategoryHelper.GetNomAffichage(g.Key), Total = g.Sum(d => d.Montant) })
                 .OrderByDescending(x => x.Total)
                 .ToList();
 
-            float totalDepensesMois = dataTriee.Sum(x => (float)x.Total);
+            var segments = new List<(string Nom, decimal Total)>();
+            if (dataTriee.Count > 7)
+            {
+                foreach (var item in dataTriee.Take(6))
+                    segments.Add((item.Nom, item.Total));
 
-            decimal revenus = 0;
-            decimal depenses = 0;
-
-            foreach (var transaction in listeMois) {
-                if (transaction.Est_Revenu)
-                {
-                    revenus += transaction.Montant;
-                }
-                else
-                {
-                    depenses += transaction.Montant;
-                }
-
+                decimal resteAutres = dataTriee.Skip(6).Sum(x => x.Total);
+                segments.Add(("Autres catégories", resteAutres));
             }
-
-            TotalRevenus = listeMois.Where(d => d.Est_Revenu).Sum(d => d.Montant);
-            TotalDepenses = listeMois.Where(d => !d.Est_Revenu).Sum(d => d.Montant);
-            Solde = revenus - depenses;
+            else
+            {
+                foreach (var item in dataTriee)
+                    segments.Add((item.Nom, item.Total));
+            }
 
             var entries = new List<ChartEntry>();
             MaLegende.Clear();
 
-            var couleurs = new[] { SKColors.Orange, SKColors.Blue, SKColors.Red, SKColors.Green, SKColors.Purple, SKColors.Teal, SKColors.Gray };
-            int indexCouleur = 0;
-
-            foreach (var item in dataTriee)
+            var couleurs = new[]
             {
-                var color = couleurs[indexCouleur % couleurs.Length];
-                var pourcentage = totalDepensesMois > 0 ? (float)item.Total / totalDepensesMois : 0;
+                SKColor.Parse("#3B82F6"), // Bleu
+                SKColor.Parse("#10B981"), // Émeraude
+                SKColor.Parse("#F59E0B"), // Ambre
+                SKColor.Parse("#EF4444"), // Corail
+                SKColor.Parse("#8B5CF6"), // Violet
+                SKColor.Parse("#14B8A6"), // Sarcelle
+                SKColor.Parse("#64748B")  // Gris ardoise
+            };
 
-                entries.Add(new ChartEntry((float)item.Total)
+            double totalDepensesDouble = (double)depenses;
+            for (int i = 0; i < segments.Count; i++)
+            {
+                var (nom, total) = segments[i];
+                var color = couleurs[i % couleurs.Length];
+                double pct = totalDepensesDouble > 0 ? ((double)total / totalDepensesDouble) * 100.0 : 0.0;
+
+                entries.Add(new ChartEntry((float)total)
                 {
                     Label = "",
-
-                    // On met le pourcentage dans le ValueLabel pour qu'il s'affiche sur le graph
-                    ValueLabel = "",
-
+                    ValueLabel = pct >= 6.0 ? $"{pct:F0} %" : "",
                     Color = color,
-                    ValueLabelColor = color // Le texte du % aura la couleur de la part
+                    ValueLabelColor = color
                 });
 
-                // B. On remplit TA légende personnalisée (Nom + Couleur)
                 MaLegende.Add(new ItemLegende
                 {
-                    Nom = item.Categorie.ToString(), // Utilise ton Helper pour le joli nom
-                    Couleur = Color.FromRgb(color.Red, color.Green, color.Blue) // Conversion Skia -> Maui Color
+                    Nom = $"{nom} — {total.ToString("C0", CultureCa)} ({pct:F0} %)",
+                    Couleur = Color.FromRgb(color.Red, color.Green, color.Blue)
                 });
-
-                indexCouleur++;
             }
 
             GraphiqueDepenses = new DonutChart
             {
                 Entries = entries,
-                LabelTextSize = 40, // Taille du % sur le graphique
+                LabelTextSize = 26,
                 BackgroundColor = SKColors.Transparent,
-                HoleRadius = 0.5f,
-
-                // IMPORTANT : On demande à Microcharts de ne pas essayer d'être intelligent
-                // On veut juste voir nos ValueLabel (les %)
+                HoleRadius = 0.55f,
                 LabelMode = LabelMode.None,
                 GraphPosition = GraphPosition.Center
             };
+
+            OnPropertyChanged(nameof(HasDepensesMois));
+            OnPropertyChanged(nameof(ShowEmptyChart));
+            OnPropertyChanged(nameof(HasDernieresTransactions));
+            OnPropertyChanged(nameof(ShowEmptyTransactions));
         }
     }
 }

@@ -3,6 +3,7 @@ name: Build and Deploy Windows MAUI
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   # =======================================================
@@ -43,12 +44,13 @@ jobs:
       shell: powershell
       run: |
         $buildNum = "${{ github.run_number }}"
-        $pkgVersion = "1.0.$buildNum.0"
+        $pkgVersion = "1.0.0.$buildNum"
 
         dotnet publish Budget.Mobile/Budget.Mobile.csproj `
           -f net9.0-windows10.0.19041.0 `
           -c Release `
           -r win-x64 `
+          -p:TargetFrameworks=net9.0-windows10.0.19041.0 `
           -p:GenerateAppxPackageOnBuild=true `
           -p:AppxPackageSigningEnabled=true `
           -p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" `
@@ -72,7 +74,7 @@ jobs:
           Copy-Item -Path $msix.FullName -Destination "BudgetApp.msix" -Force
 
           # 2. Mise à jour chirurgicale de la version dans BudgetApp.appinstaller (sans toucher au prologue XML)
-          $pkgVersion = "1.0.${{ github.run_number }}.0"
+          $pkgVersion = "1.0.0.${{ github.run_number }}"
           $installerPath = "$pwd\BudgetApp.appinstaller"
 
           $content = Get-Content -Path $installerPath -Raw

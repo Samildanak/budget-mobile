@@ -24,11 +24,16 @@ public class SelectableCategory : BindableObject
                 OnPropertyChanged(nameof(CouleurFond));
                 OnPropertyChanged(nameof(CouleurBordure));
                 OnPropertyChanged(nameof(CouleurTexte));
+                OnPropertyChanged(nameof(PoliceTexte));
+                SelectionChanged?.Invoke(this, EventArgs.Empty);
             }
         }
     }
 
+    public event EventHandler? SelectionChanged;
+
     // Propriétés visuelles calculées
+    public FontAttributes PoliceTexte => IsSelected ? FontAttributes.Bold : FontAttributes.None;
     public Color CouleurFond => IsSelected
         ? (EstEntree ? Color.FromArgb("#E8F8F5") : Color.FromArgb("#FDEDEC"))
         : Color.FromArgb("#F8F9FA");

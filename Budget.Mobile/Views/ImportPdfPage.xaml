@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:importvm="clr-namespace:Budget.Mobile.ViewModels.Import"
+             x:Class="Budget.Mobile.Views.ImportPdfPage"
+             x:DataType="importvm:ImportPdfViewModel"
+             Title="Importer un relevé PDF"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <Grid RowDefinitions="Auto, Auto, Auto, Auto, *, Auto" Padding="{OnIdiom Desktop=14, Default=10}" RowSpacing="8">
+
+        <!-- 1. En-tête récapitulatif -->
+        <Border Grid.Row="0"
+                StrokeShape="RoundRectangle 14"
+                StrokeThickness="0"
+                BackgroundColor="#2C3E50"
+                Padding="{OnIdiom Desktop=16, Default=12}">
+            <VerticalStackLayout Spacing="10">
+
+                <FlexLayout Direction="Row"
+                            Wrap="Wrap"
+                            JustifyContent="SpaceBetween"
+                            AlignItems="Center">
+                    <VerticalStackLayout Spacing="2" Margin="0,0,10,6">
+                        <Label Text="{Binding FileName}"
+                               TextColor="White"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding FormatDetecte}"
+                               TextColor="#BDC3C7"
+                               FontSize="12" />
+                    </VerticalStackLayout>
+
+                    <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center">
+                        <Button Text="Décocher doublons"
+                                IsVisible="{Binding HasDuplicates}"
+                                Command="{Binding DeselectDuplicatesCommand}"
+                                BackgroundColor="#D68910"
+                                TextColor="White"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                Padding="10,4"
+                                Margin="0,0,6,4"
+                                HeightRequest="34"
+                                CornerRadius="8" />
+                        <Button Text="Tout cocher"
+                                Command="{Binding SelectAllCommand}"
+                                BackgroundColor="#34495E"
+                                TextColor="White"
+                                FontSize="12"
+                                Padding="10,4"
+                                Margin="0,0,6,4"
+                                HeightRequest="34"
+                                CornerRadius="8" />
+                        <Button Text="Tout décocher"
+                                Command="{Binding DeselectAllCommand}"
+                                BackgroundColor="#34495E"
+                                TextColor="White"
+                                FontSize="12"
+                                Padding="10,4"
+                                Margin="0,0,0,4"
+                                HeightRequest="34"
+                                CornerRadius="8" />
+                    </FlexLayout>
+                </FlexLayout>
+
+                <FlexLayout Direction="Row"
+                            Wrap="Wrap"
+                            JustifyContent="SpaceBetween"
+                            AlignItems="Start">
+                    <VerticalStackLayout Margin="0,0,14,4">
+                        <Label Text="Sélectionnées" TextColor="#BDC3C7" FontSize="11" />
+                        <HorizontalStackLayout Spacing="4">
+                            <Label Text="{Binding SelectedCount}" TextColor="White" FontSize="15" FontAttributes="Bold" />
+                            <Label Text="{Binding TotalCount, StringFormat='/ {0}'}" TextColor="#95A5A6" FontSize="13" VerticalOptions="End" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Margin="0,0,14,4">
+                        <Label Text="Doublons" TextColor="#BDC3C7" FontSize="11" />
+                        <Label Text="{Binding DuplicateCount}"
+                               TextColor="#F5B041"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Margin="0,0,14,4">
+                        <Label Text="Sans catégorie" TextColor="#BDC3C7" FontSize="11" />
+                        <Label Text="{Binding MissingCategoryCount}"
+                               TextColor="#F39C12"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Margin="0,0,14,4">
+                        <Label Text="Entrées" TextColor="#BDC3C7" FontSize="11" />
+                        <Label Text="{Binding TotalEntrees, StringFormat='{0:C2}'}"
+                               TextColor="#2ECC71"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Margin="0,0,0,4">
+                        <Label Text="Sorties" TextColor="#BDC3C7" FontSize="11" />
+                        <Label Text="{Binding TotalSorties, StringFormat='{0:C2}'}"
+                               TextColor="#E74C3C"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </FlexLayout>
+
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- 1b. Barre de filtres rapides + recherche -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasItems}"
+                Style="{StaticResource CardBorder}"
+                Padding="10,8">
+            <Grid ColumnDefinitions="{OnIdiom Desktop='Auto, *', Default='*'}"
+                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                  ColumnSpacing="12"
+                  RowSpacing="8">
+                <FlexLayout Grid.Row="0"
+                            Grid.Column="0"
+                            Direction="Row"
+                            Wrap="Wrap"
+                            AlignItems="Center">
+                    <Button Text="{Binding FilterAllLabel}"
+                            Command="{Binding FilterAllCommand}"
+                            BackgroundColor="{Binding FilterAllBg}"
+                            TextColor="{Binding FilterAllFg}"
+                            FontSize="12"
+                            HeightRequest="34"
+                            Padding="10,0"
+                            Margin="0,0,6,4"
+                            CornerRadius="8" />
+                    <Button Text="{Binding FilterMissingLabel}"
+                            Command="{Binding FilterMissingCommand}"
+                            BackgroundColor="{Binding FilterMissingBg}"
+                            TextColor="{Binding FilterMissingFg}"
+                            FontSize="12"
+                            HeightRequest="34"
+                            Padding="10,0"
+                            Margin="0,0,6,4"
+                            CornerRadius="8" />
+                    <Button Text="{Binding FilterDupLabel}"
+                            Command="{Binding FilterDuplicatesCommand}"
+                            BackgroundColor="{Binding FilterDupBg}"
+                            TextColor="{Binding FilterDupFg}"
+                            FontSize="12"
+                            HeightRequest="34"
+                            Padding="10,0"
+                            Margin="0,0,0,4"
+                            CornerRadius="8" />
+                </FlexLayout>
+
+                <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                        Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                        Style="{StaticResource InputContainerBorder}"
+                        Padding="8,0">
+                    <Entry Text="{Binding SearchText, Mode=TwoWay}"
+                           Placeholder="🔍 Filtrer les transactions du relevé..."
+                           FontSize="13"
+                           HeightRequest="36" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 1c. Bandeau de propagation intelligente par commerçant -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding HasPropagationSuggestion}"
+                StrokeShape="RoundRectangle 10"
+                Stroke="#3B82F6"
+                StrokeThickness="1"
+                BackgroundColor="#EFF6FF"
+                Padding="12,8">
+            <Grid ColumnDefinitions="{OnIdiom Desktop='*, Auto', Default='*'}"
+                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                  ColumnSpacing="8"
+                  RowSpacing="8">
+                <Label Grid.Row="0" Grid.Column="0"
+                       Text="{Binding PropagationBannerText}"
+                       TextColor="#1E40AF"
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center" />
+                <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                       Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                       HorizontalOptions="End"
+                                       Spacing="6">
+                    <Button Text="Appliquer"
+                            Command="{Binding AppliquerPropagationCommand}"
+                            BackgroundColor="#2563EB"
+                            TextColor="White"
+                            FontSize="12"
+                            HeightRequest="32"
+                            Padding="12,0"
+                            CornerRadius="8" />
+                    <Button Text="Ignorer"
+                            Command="{Binding IgnorerPropagationCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="#475569"
+                            FontSize="12"
+                            HeightRequest="32"
+                            Padding="8,0"
+                            CornerRadius="8" />
+                </HorizontalStackLayout>
+            </Grid>
+        </Border>
+
+        <!-- 2. En-têtes de colonnes (Desktop uniquement) -->
+        <Grid Grid.Row="3" IsVisible="{OnIdiom Desktop=True, Default=False}">
+            <Border IsVisible="{Binding HasItems}"
+                    StrokeShape="RoundRectangle 8"
+                    Stroke="#E2E8F0"
+                    StrokeThickness="1"
+                    BackgroundColor="#EDF2F7"
+                    Padding="12,8">
+                <Grid ColumnDefinitions="42, 95, *, 230, 96, 68, 105" ColumnSpacing="8">
+                    <Label Grid.Column="0" Text="Imp." FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="1" Text="Date" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
+                    <Label Grid.Column="2" Text="Description (modifiable)" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
+                    <Label Grid.Column="3" Text="Catégorie" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
+                    <Label Grid.Column="4" Text="Type" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="5" Text="Fantôme" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="6" Text="Montant" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="End" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 3. Zone centrale : chargement / état vide / liste des transactions -->
+        <Grid Grid.Row="4">
+
+            <CollectionView ItemsSource="{Binding DisplayedItems}"
+                            IsVisible="{Binding HasItems}"
+                            SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="importvm:ImportExpenseItem">
+                        <Border Margin="0,3"
+                                Padding="12,8"
+                                StrokeShape="RoundRectangle 10"
+                                Stroke="{Binding RowBorderColor}"
+                                StrokeThickness="{Binding RowBorderThickness}"
+                                BackgroundColor="{Binding RowBackgroundColor}"
+                                Opacity="{Binding RowOpacity}">
+
+                            <Grid ColumnDefinitions="{OnIdiom Desktop='42, 95, *, 230, 96, 68, 105', Default='Auto, *, Auto'}"
+                                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto, Auto, Auto'}"
+                                  ColumnSpacing="8"
+                                  RowSpacing="{OnIdiom Desktop=0, Default=6}">
+
+                                <!-- Case à cocher -->
+                                <CheckBox Grid.Row="0"
+                                          Grid.Column="0"
+                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                          Color="#2C3E50"
+                                          HorizontalOptions="Center"
+                                          VerticalOptions="Center" />
+
+                                <!-- Date -->
+                                <Label Grid.Row="0"
+                                       Grid.Column="1"
+                                       Text="{Binding Date, StringFormat='{0:dd/MM/yyyy}'}"
+                                       TextColor="#2C3E50"
+                                       FontSize="13"
+                                       VerticalOptions="Center" />
+
+                                <!-- Nom modifiable + badge doublon éventuel -->
+                                <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                                     Grid.Column="{OnIdiom Desktop=2, Default=0}"
+                                                     Grid.ColumnSpan="{OnIdiom Desktop=1, Default=3}"
+                                                     VerticalOptions="Center"
+                                                     Spacing="2">
+                                    <Entry Text="{Binding AdjustedDescription, Mode=TwoWay}"
+                                           Placeholder="Nom de la transaction..."
+                                           TextColor="#2C3E50"
+                                           FontSize="13"
+                                           HeightRequest="38" />
+
+                                    <Border IsVisible="{Binding IsDuplicate}"
+                                            StrokeShape="RoundRectangle 6"
+                                            Stroke="#F5B041"
+                                            StrokeThickness="1"
+                                            BackgroundColor="#FDEBD0"
+                                            Padding="8,3"
+                                            HorizontalOptions="Start">
+                                        <Label Text="{Binding DuplicateWarning}"
+                                               TextColor="#9C640C"
+                                               FontSize="11"
+                                               FontAttributes="Bold"
+                                               LineBreakMode="TailTruncation" />
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <!-- Catégorie (vide si non déduite de la BD) -->
+                                <Border Grid.Row="{OnIdiom Desktop=0, Default=2}"
+                                        Grid.Column="{OnIdiom Desktop=3, Default=0}"
+                                        Grid.ColumnSpan="{OnIdiom Desktop=1, Default=3}"
+                                        StrokeShape="RoundRectangle 8"
+                                        Stroke="{Binding CategoryBorderColor}"
+                                        StrokeThickness="1"
+                                        BackgroundColor="White"
+                                        Padding="2"
+                                        VerticalOptions="Center">
+                                    <Grid>
+                                        <Picker ItemsSource="{Binding AvailableCategories}"
+                                                ItemDisplayBinding="{Binding DisplayName}"
+                                                SelectedItem="{Binding SelectedCategoryOption, Mode=TwoWay}"
+                                                TextColor="#2C3E50"
+                                                FontSize="13"
+                                                HorizontalOptions="Fill"
+                                                VerticalOptions="Center" />
+
+                                        <Label Text="Choisir une catégorie..."
+                                               IsVisible="{Binding IsCategoryMissing}"
+                                               InputTransparent="True"
+                                               TextColor="#95A5A6"
+                                               FontSize="12"
+                                               Margin="10,0,28,0"
+                                               VerticalOptions="Center"
+                                               LineBreakMode="TailTruncation" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Option Dépense ou Revenu (clic pour basculer) -->
+                                <Button Grid.Row="{OnIdiom Desktop=0, Default=3}"
+                                        Grid.Column="{OnIdiom Desktop=4, Default=0}"
+                                        Grid.ColumnSpan="{OnIdiom Desktop=1, Default=2}"
+                                        Text="{Binding TypeLabel}"
+                                        Command="{Binding ToggleTypeCommand}"
+                                        BackgroundColor="{Binding TypeBackgroundColor}"
+                                        TextColor="{Binding TypeTextColor}"
+                                        FontSize="12"
+                                        FontAttributes="Bold"
+                                        CornerRadius="8"
+                                        HeightRequest="36"
+                                        Padding="8,0"
+                                        VerticalOptions="Center" />
+
+                                <!-- Option Fantôme (exclue des calculs) -->
+                                <Button Grid.Row="{OnIdiom Desktop=0, Default=3}"
+                                        Grid.Column="{OnIdiom Desktop=5, Default=2}"
+                                        Text="{Binding FantomeLabel}"
+                                        Command="{Binding ToggleFantomeCommand}"
+                                        BackgroundColor="{Binding FantomeBackgroundColor}"
+                                        TextColor="{Binding FantomeTextColor}"
+                                        FontSize="12"
+                                        FontAttributes="Bold"
+                                        CornerRadius="8"
+                                        HeightRequest="36"
+                                        Padding="8,0"
+                                        VerticalOptions="Center" />
+
+                                <!-- Montant -->
+                                <Label Grid.Row="0"
+                                       Grid.Column="{OnIdiom Desktop=6, Default=2}"
+                                       Text="{Binding MontantFormate}"
+                                       TextColor="{Binding MontantColor}"
+                                       FontAttributes="Bold"
+                                       FontSize="14"
+                                       HorizontalTextAlignment="End"
+                                       VerticalOptions="Center" />
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- État vide -->
+            <VerticalStackLayout IsVisible="{Binding ShowEmptyState}"
+                                 VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="10"
+                                 Padding="30">
+                <Label Text="📄" FontSize="44" HorizontalTextAlignment="Center" />
+                <Label Text="Aucune transaction détectée dans ce PDF"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       TextColor="#2C3E50"
+                       HorizontalTextAlignment="Center" />
+                <Label Text="Vérifiez que le fichier est un relevé Desjardins au format PDF texte."
+                       FontSize="13"
+                       TextColor="#7F8C8D"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <!-- Indicateur de chargement / d'importation -->
+            <Border IsVisible="{Binding IsBusy}"
+                    BackgroundColor="#CCFFFFFF"
+                    StrokeThickness="0"
+                    HorizontalOptions="Fill"
+                    VerticalOptions="Fill">
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" Color="#2C3E50" HeightRequest="44" WidthRequest="44" />
+                    <Label Text="{Binding StatusMessage}" TextColor="#2C3E50" FontSize="14" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+        </Grid>
+
+        <!-- 4. Pied de page : erreur de validation + bouton Importer -->
+        <Border Grid.Row="5"
+                StrokeShape="RoundRectangle 12"
+                Stroke="#E2E8F0"
+                StrokeThickness="1"
+                BackgroundColor="White"
+                Padding="14">
+            <VerticalStackLayout Spacing="10">
+
+                <Label Text="{Binding ValidationMessage}"
+                       IsVisible="{Binding HasValidationMessage}"
+                       TextColor="#C0392B"
+                       FontSize="13"
+                       FontAttributes="Bold" />
+
+                <HorizontalStackLayout IsVisible="{Binding IsImporting}" Spacing="10" VerticalOptions="Center">
+                    <ActivityIndicator IsRunning="{Binding IsImporting}" Color="#27AE60" HeightRequest="24" WidthRequest="24" />
+                    <Label Text="{Binding StatusMessage}" TextColor="#2C3E50" FontSize="13" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                    <Button Grid.Column="0"
+                            Text="Annuler"
+                            Command="{Binding AnnulerCommand}"
+                            BackgroundColor="#ECF0F1"
+                            TextColor="#2C3E50"
+                            CornerRadius="10"
+                            HeightRequest="46"
+                            Padding="20,0" />
+
+                    <Button Grid.Column="2"
+                            Text="{Binding ImportButtonText}"
+                            Command="{Binding ImporterCommand}"
+                            IsEnabled="{Binding CanImport}"
+                            BackgroundColor="#27AE60"
+                            TextColor="White"
+                            FontSize="16"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="46"
+                            Padding="28,0" />
+                </Grid>
+
+            </VerticalStackLayout>
+        </Border>
+
+    </Grid>
+</ContentPage>

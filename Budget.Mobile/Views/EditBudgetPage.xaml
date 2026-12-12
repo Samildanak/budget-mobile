@@ -3,43 +3,101 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
-             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              x:Class="Budget.Mobile.Views.EditBudgetPage"
              x:DataType="viewmodels:EditBudgetViewModel"
              Title="Définition du Budget"
-             BackgroundColor="#F0F0F0">
+             BackgroundColor="{StaticResource PageBackground}">
 
     <Grid RowDefinitions="Auto, *, Auto">
 
-        <Border Grid.Row="0" Margin="10" Padding="10" BackgroundColor="White">
-            <Grid ColumnDefinitions="*, Auto">
-                <VerticalStackLayout VerticalOptions="Center">
-                    <Label Text="Configuration" FontAttributes="Bold" FontSize="16"/>
-                    <Label Text="Ajustez vos plafonds mensuels" TextColor="Gray" FontSize="12"/>
-                </VerticalStackLayout>
+        <!-- En-tête : Mois d'effet + Switch Aide Moyenne -->
+        <Border Grid.Row="0" Margin="10" Padding="14" StrokeShape="RoundRectangle 12" Stroke="#E2E8F0" BackgroundColor="White">
+            <VerticalStackLayout Spacing="10">
 
-                <HorizontalStackLayout Grid.Column="1" Spacing="10" VerticalOptions="Center">
-                    <Label Text="Aide (Moyenne)" VerticalOptions="Center" FontSize="12"/>
-                    <Switch IsToggled="{Binding AfficherMoyennes}"/>
-                </HorizontalStackLayout>
-            </Grid>
+                <Grid ColumnDefinitions="{OnIdiom Desktop='*, Auto', Default='*'}"
+                      RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                      ColumnSpacing="12"
+                      RowSpacing="8">
+                    <VerticalStackLayout Grid.Row="0" Grid.Column="0" VerticalOptions="Center" Spacing="2">
+                        <Label Text="Appliquer les modifications à partir de :" FontAttributes="Bold" FontSize="14" TextColor="#2C3E50"/>
+                        <Label Text="Les mois précédents conservent leur ancien plafond." TextColor="Gray" FontSize="11"/>
+                    </VerticalStackLayout>
+
+                    <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                           Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                           HorizontalOptions="{OnIdiom Desktop=End, Default=Center}"
+                                           Spacing="8"
+                                           VerticalOptions="Center">
+                        <Button Text="&lt;"
+                                Command="{Binding ChangerMoisEffetCommand}"
+                                CommandParameter="{x:Int32 -1}"
+                                BackgroundColor="#2C3E50"
+                                TextColor="White"
+                                FontSize="16"
+                                FontAttributes="Bold"
+                                WidthRequest="36"
+                                HeightRequest="36"
+                                CornerRadius="8"
+                                Padding="0" />
+
+                        <Label Text="{Binding DateEffetAffichage}"
+                               TextColor="#2C3E50"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center"
+                               HorizontalTextAlignment="Center"
+                               WidthRequest="145" />
+
+                        <Button Text="&gt;"
+                                Command="{Binding ChangerMoisEffetCommand}"
+                                CommandParameter="{x:Int32 1}"
+                                BackgroundColor="#2C3E50"
+                                TextColor="White"
+                                FontSize="16"
+                                FontAttributes="Bold"
+                                WidthRequest="36"
+                                HeightRequest="36"
+                                CornerRadius="8"
+                                Padding="0" />
+                    </HorizontalStackLayout>
+                </Grid>
+
+                <BoxView HeightRequest="1" Color="#EDF2F7"/>
+
+                <Grid ColumnDefinitions="{OnIdiom Desktop='*, Auto', Default='*'}"
+                      RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                      ColumnSpacing="10"
+                      RowSpacing="6">
+                    <Label Grid.Row="0" Grid.Column="0" Text="Ajustez vos plafonds mensuels (0 pour désactiver une catégorie)" TextColor="Gray" FontSize="12" VerticalOptions="Center"/>
+                    <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                           Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                           HorizontalOptions="{OnIdiom Desktop=End, Default=Start}"
+                                           Spacing="10"
+                                           VerticalOptions="Center">
+                        <Label Text="Aide (Moyenne/mois)" VerticalOptions="Center" FontSize="12"/>
+                        <Switch IsToggled="{Binding AfficherMoyennes}"/>
+                    </HorizontalStackLayout>
+                </Grid>
+
+            </VerticalStackLayout>
         </Border>
 
         <CollectionView Grid.Row="1" ItemsSource="{Binding LignesEdition}">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:LigneBudget">
-                    <Border Margin="10, 5" Padding="15">
-                        <Grid ColumnDefinitions="*, Auto, 80" ColumnSpacing="10">
+                    <Border Margin="10, 4" Padding="14,10" StrokeShape="RoundRectangle 10" Stroke="#E2E8F0" BackgroundColor="White">
+                        <Grid ColumnDefinitions="*, Auto, 95" ColumnSpacing="10">
 
                             <Label Grid.Column="0" 
                                    Text="{Binding NomCategorie}" 
                                    VerticalOptions="Center" 
-                                   FontAttributes="Bold"/>
+                                   FontAttributes="Bold"
+                                   TextColor="#2C3E50"/>
 
                             <VerticalStackLayout Grid.Column="1" 
                                                  VerticalOptions="Center"
                                                  IsVisible="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:EditBudgetViewModel}}, Path=AfficherMoyennes}">
-                                <Label Text="Moyenne" FontSize="10" TextColor="Gray" HorizontalOptions="End"/>
+                                <Label Text="Moyenne/mois" FontSize="10" TextColor="Gray" HorizontalOptions="End"/>
                                 <Label Text="{Binding MoyenneDepenseReelle, StringFormat='{0:C0}'}" 
                                        FontSize="12" TextColor="Gray" HorizontalOptions="End"/>
                             </VerticalStackLayout>
@@ -49,22 +107,23 @@
                                    Keyboard="Numeric"
                                    HorizontalTextAlignment="End"
                                    Placeholder="0"
-                                   TextChanged="Entry_Completed"/>
+                                   Completed="Entry_Completed"
+                                   Unfocused="Entry_Completed"/>
                         </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
 
-        <Border Grid.Row="2" Margin="0" Padding="20" BackgroundColor="White">
-            <VerticalStackLayout Spacing="15">
+        <Border Grid.Row="2" Margin="0" Padding="18" BackgroundColor="White" Stroke="#E2E8F0">
+            <VerticalStackLayout Spacing="12">
 
                 <Grid ColumnDefinitions="*, Auto">
                     <Label Text="Revenus Estimés (Mensuel)" VerticalOptions="Center"/>
                     <Entry Grid.Column="1" 
                            Text="{Binding RevenuEstime}" 
                            Keyboard="Numeric" 
-                           WidthRequest="100" 
+                           WidthRequest="110" 
                            HorizontalTextAlignment="End"/>
                 </Grid>
 
@@ -81,10 +140,13 @@
 
                 <Button Text="Valider le Budget" 
                         Command="{Binding SauvegarderToutCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
                         BackgroundColor="#2C3E50"
                         TextColor="White"
+                        FontAttributes="Bold"
                         CornerRadius="10"
-                        Margin="0,10,0,0"/>
+                        HeightRequest="46"
+                        Margin="0,6,0,0"/>
             </VerticalStackLayout>
         </Border>
     </Grid>

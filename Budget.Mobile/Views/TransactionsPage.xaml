@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
@@ -6,84 +7,470 @@
              x:Class="Budget.Mobile.Views.TransactionsPage"
              x:DataType="viewmodels:TransactionsViewModel"
              Title="Historique"
-             BackgroundColor="#F5F5F5">
+             BackgroundColor="{StaticResource PageBackground}">
 
     <ContentPage.Resources>
         <converters:AmountColorConverter x:Key="ColorConverter"/>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto, *">
+    <Grid>
+        <Grid RowDefinitions="Auto, Auto, Auto, *" Padding="{OnIdiom Desktop=16, Default=10}" RowSpacing="10" MaximumWidthRequest="1150">
 
-        <Frame Grid.Row="0" Margin="10" Padding="10" BackgroundColor="White" CornerRadius="10">
-            <VerticalStackLayout Spacing="10">
-                <Label Text="Filtres" FontAttributes="Bold"/>
-                <Picker Title="Catégorie" 
-                        ItemsSource="{Binding CategoriesDisponibles}" 
-                        SelectedItem="{Binding CategorieFiltre}"
-                        ItemDisplayBinding="{Binding ., Converter={StaticResource CatNameConverter}}"
-                        SelectedIndexChanged="Picker_SelectedIndexChanged"/>
-                <HorizontalStackLayout Spacing="15" HorizontalOptions="Center">
-                    <HorizontalStackLayout Spacing="5">
-                        <CheckBox IsChecked="{Binding AfficherRevenus}" CheckedChanged="CheckBox_CheckedChanged"/>
-                        <Label Text="Revenus" VerticalOptions="Center"/>
-                    </HorizontalStackLayout>
-                    <HorizontalStackLayout Spacing="5">
-                        <CheckBox IsChecked="{Binding AfficherDepenses}" CheckedChanged="CheckBox_CheckedChanged"/>
-                        <Label Text="Dépenses" VerticalOptions="Center"/>
-                    </HorizontalStackLayout>
-                </HorizontalStackLayout>
-                <Button Grid.Column="2" Text="Reset" Command="{Binding ResetFiltresCommand}" 
-                        FontSize="10" HeightRequest="30" Padding="5,0"/>
-            </VerticalStackLayout>
-        </Frame>
+            <!-- Bandeau d'erreur -->
+            <Border Grid.Row="0"
+                    IsVisible="{Binding HasErreur}"
+                    Style="{StaticResource ErrorBannerBorder}">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                    <Label Grid.Column="0"
+                           Text="{Binding MessageErreur}"
+                           TextColor="{StaticResource DangerDark}"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
+                    <Button Grid.Column="1"
+                            Text="Réessayer"
+                            Command="{Binding ChargerDonneesCommand}"
+                            BackgroundColor="{StaticResource Danger}"
+                            TextColor="White"
+                            FontSize="12"
+                            HeightRequest="34"
+                            Padding="12,0"
+                            CornerRadius="8" />
+                </Grid>
+            </Border>
 
-        <CollectionView Grid.Row="1" ItemsSource="{Binding TransactionsAffichees}">
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="models:Depense">
+            <!-- Carte Filtres : Recherche + Période + Catégorie + Types -->
+            <Border Grid.Row="1" Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="12">
 
-                    <SwipeView>
+                    <!-- Ligne 1 : Recherche + Sélecteur catégorie + Réinitialiser -->
+                    <Grid ColumnDefinitions="{OnIdiom Desktop='1.4*, *, Auto', Default='*, Auto'}"
+                          RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                          ColumnSpacing="10"
+                          RowSpacing="8">
+                        <Border Grid.Row="0"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="{OnIdiom Desktop=1, Default=2}"
+                                Style="{StaticResource InputContainerBorder}">
+                            <Entry Text="{Binding TexteRecherche, Mode=TwoWay}"
+                                   Placeholder="🔍 Rechercher une description ou catégorie..." />
+                        </Border>
 
-                        <SwipeView.RightItems>
-                            <SwipeItems>
-                                <SwipeItem Text="Supprimer"
-                                   BackgroundColor="#FF3B30"
-                                   IsDestructive="True"
-                                   Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:TransactionsViewModel}}, Path=SupprimerCommand}"
-                                   CommandParameter="{Binding .}" />
-                            </SwipeItems>
-                        </SwipeView.RightItems>
-
-                        <Frame Margin="10, 5" Padding="10" CornerRadius="8" HasShadow="False" BackgroundColor="White">
-                            <Grid ColumnDefinitions="*, Auto">
-
-                                <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                    <Label Text="{Binding Description}" FontAttributes="Bold" FontSize="14"/>
-                                    <HorizontalStackLayout Spacing="5">
-                                        <Label Text="{Binding Categorie, Converter={StaticResource CatNameConverter}}" FontSize="11" TextColor="Gray"/>
-                                        <Label Text="|" TextColor="LightGray"/>
-                                        <Label Text="{Binding Date_Depense, StringFormat='{0:dd MMM yyyy}'}" FontSize="11" TextColor="Gray"/>
-                                    </HorizontalStackLayout>
-                                </VerticalStackLayout>
-
-                                <Label Grid.Column="1" 
-                               FontAttributes="Bold" 
-                               FontSize="16"
-                               VerticalOptions="Center"
-                               TextColor="{Binding Est_Revenu, Converter={StaticResource ColorConverter}}">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="True">
-                                            <Setter Property="Text" Value="{Binding Montant, StringFormat='+ {0:C}'}"/>
-                                        </DataTrigger>
-                                        <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="False">
-                                            <Setter Property="Text" Value="{Binding Montant, StringFormat='- {0:C}'}"/>
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
+                        <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                Style="{StaticResource InputContainerBorder}">
+                            <Grid>
+                                <Picker ItemsSource="{Binding CategoriesOptions}"
+                                        ItemDisplayBinding="{Binding DisplayName}"
+                                        SelectedItem="{Binding CategorieFiltreOption, Mode=TwoWay}"
+                                        HorizontalOptions="Fill"
+                                        VerticalOptions="Center" />
+                                <Label Text="Toutes les catégories"
+                                       IsVisible="{Binding IsCategorieFiltreVide}"
+                                       InputTransparent="True"
+                                       TextColor="{StaticResource TextMuted}"
+                                       FontSize="13"
+                                       Margin="8,0,28,0"
+                                       VerticalOptions="Center" />
                             </Grid>
-                        </Frame>
-                    </SwipeView>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                        </Border>
+
+                        <Button Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                Grid.Column="{OnIdiom Desktop=2, Default=1}"
+                                Text="Réinitialiser"
+                                Command="{Binding ResetFiltresCommand}"
+                                Style="{StaticResource SecondaryButton}"
+                                HeightRequest="42"
+                                Padding="12,0" />
+                    </Grid>
+
+                    <!-- Ligne 2 : Périodes rapides + Cases Revenus/Dépenses/Fantômes -->
+                    <Grid ColumnDefinitions="{OnIdiom Desktop='*, Auto', Default='*'}"
+                          RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                          ColumnSpacing="12"
+                          RowSpacing="8">
+                        <FlexLayout Grid.Row="0"
+                                    Grid.Column="0"
+                                    Direction="Row"
+                                    Wrap="Wrap"
+                                    AlignItems="Center">
+                            <Button Text="Ce mois"
+                                    Command="{Binding ChoisirPeriodeCeMoisCommand}"
+                                    BackgroundColor="{Binding CeMoisBg}"
+                                    TextColor="{Binding CeMoisFg}"
+                                    FontSize="12"
+                                    HeightRequest="34"
+                                    Padding="12,0"
+                                    Margin="0,0,6,4"
+                                    CornerRadius="8" />
+                            <Button Text="3 mois"
+                                    Command="{Binding ChoisirPeriodeTroisMoisCommand}"
+                                    BackgroundColor="{Binding TroisMoisBg}"
+                                    TextColor="{Binding TroisMoisFg}"
+                                    FontSize="12"
+                                    HeightRequest="34"
+                                    Padding="12,0"
+                                    Margin="0,0,6,4"
+                                    CornerRadius="8" />
+                            <Button Text="Cette année"
+                                    Command="{Binding ChoisirPeriodeCetteAnneeCommand}"
+                                    BackgroundColor="{Binding CetteAnneeBg}"
+                                    TextColor="{Binding CetteAnneeFg}"
+                                    FontSize="12"
+                                    HeightRequest="34"
+                                    Padding="12,0"
+                                    Margin="0,0,6,4"
+                                    CornerRadius="8" />
+                            <Button Text="Tout"
+                                    Command="{Binding ChoisirPeriodeToutCommand}"
+                                    BackgroundColor="{Binding ToutBg}"
+                                    TextColor="{Binding ToutFg}"
+                                    FontSize="12"
+                                    HeightRequest="34"
+                                    Padding="12,0"
+                                    Margin="0,0,0,4"
+                                    CornerRadius="8" />
+                        </FlexLayout>
+
+                        <FlexLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                    Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                    Direction="Row"
+                                    Wrap="Wrap"
+                                    AlignItems="Center">
+                            <HorizontalStackLayout Spacing="2" Margin="0,0,10,0">
+                                <CheckBox IsChecked="{Binding AfficherRevenus}" />
+                                <Label Text="Revenus" VerticalOptions="Center" FontSize="13" TextColor="{StaticResource TextSecondary}" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="2" Margin="0,0,10,0">
+                                <CheckBox IsChecked="{Binding AfficherDepenses}" />
+                                <Label Text="Dépenses" VerticalOptions="Center" FontSize="13" TextColor="{StaticResource TextSecondary}" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Spacing="2">
+                                <CheckBox IsChecked="{Binding AfficherFantomes}" />
+                                <Label Text="👻 Fantômes" VerticalOptions="Center" FontSize="13" TextColor="{StaticResource TextSecondary}" />
+                            </HorizontalStackLayout>
+                        </FlexLayout>
+                    </Grid>
+
+                    <!-- Bandeau mois précis (si ouvert depuis Calendrier) -->
+                    <Border IsVisible="{Binding HasFiltreMoisSpecifique}"
+                            BackgroundColor="#EFF6FF"
+                            Stroke="#3B82F6"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="10,6">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <Label Grid.Column="0"
+                                   Text="{Binding FiltreMoisSpecifiqueLabel}"
+                                   TextColor="#1E40AF"
+                                   FontAttributes="Bold"
+                                   FontSize="13"
+                                   VerticalOptions="Center" />
+                            <Button Grid.Column="1"
+                                    Text="✕ Retirer"
+                                    Command="{Binding EffacerFiltreMoisSpecifiqueCommand}"
+                                    BackgroundColor="Transparent"
+                                    TextColor="#1E40AF"
+                                    FontSize="12"
+                                    HeightRequest="28"
+                                    Padding="8,0" />
+                        </Grid>
+                    </Border>
+
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Bandeau de totaux filtrés en temps réel -->
+            <Border Grid.Row="2"
+                    BackgroundColor="{StaticResource SurfaceSubtle}"
+                    Stroke="{StaticResource BorderColor}"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12,8">
+                <FlexLayout Direction="Row"
+                            Wrap="Wrap"
+                            JustifyContent="SpaceBetween"
+                            AlignItems="Center">
+                    <Label Text="{Binding ResumeNombreTexte}"
+                           TextColor="{StaticResource TextSecondary}"
+                           FontAttributes="Bold"
+                           FontSize="12"
+                           Margin="0,2,12,2"
+                           VerticalOptions="Center" />
+
+                    <HorizontalStackLayout Spacing="5" Margin="0,2,12,2" VerticalOptions="Center">
+                        <Label Text="Entrées :" TextColor="{StaticResource TextMuted}" FontSize="12" VerticalOptions="Center" />
+                        <Label Text="{Binding TotalEntreesFiltre, StringFormat='+ {0:C}'}"
+                               TextColor="{StaticResource SuccessDark}"
+                               FontAttributes="Bold"
+                               FontSize="12"
+                               VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+
+                    <HorizontalStackLayout Spacing="5" Margin="0,2,12,2" VerticalOptions="Center">
+                        <Label Text="Sorties :" TextColor="{StaticResource TextMuted}" FontSize="12" VerticalOptions="Center" />
+                        <Label Text="{Binding TotalSortiesFiltre, StringFormat='- {0:C}'}"
+                               TextColor="{StaticResource DangerDark}"
+                               FontAttributes="Bold"
+                               FontSize="12"
+                               VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+
+                    <HorizontalStackLayout Spacing="5" Margin="0,2,0,2" VerticalOptions="Center">
+                        <Label Text="Solde :" TextColor="{StaticResource TextMuted}" FontSize="12" VerticalOptions="Center" />
+                        <Label Text="{Binding SoldeFiltre, StringFormat='{0:C}'}"
+                               TextColor="{Binding SoldeFiltreCouleur}"
+                               FontAttributes="Bold"
+                               FontSize="12"
+                               VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </FlexLayout>
+            </Border>
+
+            <!-- Liste des transactions -->
+            <Grid Grid.Row="3">
+                <CollectionView ItemsSource="{Binding TransactionsAffichees}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:Depense">
+                            <SwipeView>
+                                <SwipeView.RightItems>
+                                    <SwipeItems>
+                                        <SwipeItem Text="Supprimer"
+                                                   BackgroundColor="{StaticResource Danger}"
+                                                   IsDestructive="True"
+                                                   Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:TransactionsViewModel}}, Path=SupprimerCommand}"
+                                                   CommandParameter="{Binding .}" />
+                                    </SwipeItems>
+                                </SwipeView.RightItems>
+
+                                <Border Margin="0,4"
+                                        Padding="14,10"
+                                        StrokeShape="RoundRectangle 12"
+                                        Stroke="{StaticResource BorderColor}"
+                                        StrokeThickness="1"
+                                        BackgroundColor="{Binding CouleurFondCarte}"
+                                        Opacity="{Binding OpaciteAffichage}">
+                                    <Grid ColumnDefinitions="{OnIdiom Desktop='*, Auto, 105', Default='*, Auto'}"
+                                          RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                                          ColumnSpacing="8"
+                                          RowSpacing="{OnIdiom Desktop=0, Default=8}">
+
+                                        <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{Binding Description}"
+                                                       TextColor="{StaticResource TextPrimary}"
+                                                       FontAttributes="Bold"
+                                                       FontSize="14"
+                                                       VerticalOptions="Center"
+                                                       LineBreakMode="TailTruncation" />
+                                                <Border IsVisible="{Binding Est_Fantome}"
+                                                        StrokeShape="RoundRectangle 6"
+                                                        Stroke="{StaticResource Ghost}"
+                                                        StrokeThickness="1"
+                                                        BackgroundColor="{StaticResource GhostBg}"
+                                                        Padding="6,1"
+                                                        VerticalOptions="Center">
+                                                    <Label Text="👻 Fantôme" FontSize="10" TextColor="{StaticResource GhostDark}" FontAttributes="Bold"/>
+                                                </Border>
+                                            </HorizontalStackLayout>
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{Binding Categorie, Converter={StaticResource CatNameConverter}}"
+                                                       FontSize="12"
+                                                       TextColor="{StaticResource TextSecondary}"/>
+                                                <Label Text="•" TextColor="{StaticResource Gray300}" FontSize="12"/>
+                                                <Label Text="{Binding Date_Depense, StringFormat='{0:dd MMM yyyy}'}"
+                                                       FontSize="12"
+                                                       TextColor="{StaticResource TextMuted}"/>
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+
+                                        <!-- Actions rapides : en ligne sur Desktop, barre dédiée sur Mobile -->
+                                        <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                                               Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                                               Grid.ColumnSpan="{OnIdiom Desktop=1, Default=2}"
+                                                               HorizontalOptions="End"
+                                                               VerticalOptions="Center"
+                                                               Spacing="6">
+                                            <Button Text="✏️"
+                                                    BackgroundColor="{StaticResource SurfaceSubtle}"
+                                                    TextColor="{StaticResource TextPrimary}"
+                                                    FontSize="13"
+                                                    HeightRequest="32"
+                                                    WidthRequest="36"
+                                                    Padding="0"
+                                                    CornerRadius="8"
+                                                    VerticalOptions="Center"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:TransactionsViewModel}}, Path=OuvrirEditionCommand}"
+                                                    CommandParameter="{Binding .}" />
+
+                                            <Button Text="{Binding BoutonFantomeTexte}"
+                                                    BackgroundColor="{Binding BoutonFantomeFond}"
+                                                    TextColor="{Binding BoutonFantomeTexteCouleur}"
+                                                    FontSize="12"
+                                                    HeightRequest="32"
+                                                    Padding="8,0"
+                                                    CornerRadius="8"
+                                                    VerticalOptions="Center"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:TransactionsViewModel}}, Path=BasculerFantomeCommand}"
+                                                    CommandParameter="{Binding .}" />
+
+                                            <Button Text="🗑️"
+                                                    BackgroundColor="{StaticResource DangerBg}"
+                                                    TextColor="{StaticResource DangerDark}"
+                                                    FontSize="13"
+                                                    HeightRequest="32"
+                                                    WidthRequest="36"
+                                                    Padding="0"
+                                                    CornerRadius="8"
+                                                    VerticalOptions="Center"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:TransactionsViewModel}}, Path=SupprimerCommand}"
+                                                    CommandParameter="{Binding .}" />
+                                        </HorizontalStackLayout>
+
+                                        <!-- Montant -->
+                                        <Label Grid.Row="0"
+                                               Grid.Column="{OnIdiom Desktop=2, Default=1}"
+                                               FontAttributes="Bold"
+                                               FontSize="15"
+                                               HorizontalTextAlignment="End"
+                                               VerticalOptions="Center"
+                                               TextColor="{Binding Est_Revenu, Converter={StaticResource ColorConverter}}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="True">
+                                                    <Setter Property="Text" Value="{Binding Montant, StringFormat='+ {0:C}'}"/>
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Est_Revenu}" Value="False">
+                                                    <Setter Property="Text" Value="{Binding Montant, StringFormat='- {0:C}'}"/>
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </Grid>
+                                </Border>
+                            </SwipeView>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- État vide -->
+                <Border IsVisible="{Binding ShowEmptyState}"
+                        Style="{StaticResource CardBorder}"
+                        VerticalOptions="Center"
+                        HorizontalOptions="Center"
+                        Padding="30">
+                    <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Text="🧾" FontSize="36" HorizontalTextAlignment="Center" />
+                        <Label Text="Aucune transaction ne correspond à ces filtres"
+                               FontAttributes="Bold"
+                               FontSize="15"
+                               TextColor="{StaticResource TextPrimary}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Chargement -->
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource Primary}"
+                                   HeightRequest="42"
+                                   WidthRequest="42"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center" />
+            </Grid>
+
+        </Grid>
+
+        <!-- ========================================================= -->
+        <!-- PANNEAU MODAL D'ÉDITION D'UNE TRANSACTION EXISTANTE       -->
+        <!-- ========================================================= -->
+        <Grid IsVisible="{Binding IsEditing}" BackgroundColor="#800F172A">
+            <ScrollView VerticalOptions="Center" HorizontalOptions="Fill" Padding="14">
+                <Border Style="{StaticResource CardBorder}"
+                        MaximumWidthRequest="460"
+                        Padding="20"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Center">
+                <VerticalStackLayout Spacing="14">
+
+                    <Label Text="Modifier la transaction" Style="{StaticResource SubHeadline}" />
+
+                    <!-- Type Dépense / Revenu -->
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Button Grid.Column="0"
+                                Text="Dépense"
+                                Command="{Binding SetEditDepenseCommand}"
+                                BackgroundColor="{Binding EditDepenseBg}"
+                                TextColor="{Binding EditDepenseFg}"
+                                HeightRequest="38"
+                                CornerRadius="8" />
+                        <Button Grid.Column="1"
+                                Text="Revenu"
+                                Command="{Binding SetEditRevenuCommand}"
+                                BackgroundColor="{Binding EditRevenuBg}"
+                                TextColor="{Binding EditRevenuFg}"
+                                HeightRequest="38"
+                                CornerRadius="8" />
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Description" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource TextSecondary}" />
+                        <Border Style="{StaticResource InputContainerBorder}">
+                            <Entry Text="{Binding EditDescription, Mode=TwoWay}" Placeholder="Description..." />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="Montant ($)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource TextSecondary}" />
+                            <Border Style="{StaticResource InputContainerBorder}">
+                                <Entry Text="{Binding EditMontantTexte, Mode=TwoWay}" Keyboard="Numeric" Placeholder="0,00" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="Date" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource TextSecondary}" />
+                            <Border Style="{StaticResource InputContainerBorder}">
+                                <DatePicker Date="{Binding EditDate, Mode=TwoWay}" Format="dd/MM/yyyy" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Catégorie" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource TextSecondary}" />
+                        <Border Style="{StaticResource InputContainerBorder}">
+                            <Picker ItemsSource="{Binding CategoriesOptions}"
+                                    ItemDisplayBinding="{Binding DisplayName}"
+                                    SelectedItem="{Binding EditCategorieOption, Mode=TwoWay}"
+                                    HorizontalOptions="Fill" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*, Auto">
+                        <Label Text="👻 Transaction fantôme (exclue des calculs)"
+                               TextColor="{StaticResource GhostDark}"
+                               FontSize="13"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding EditEstFantome}" OnColor="{StaticResource Ghost}" />
+                    </Grid>
+
+                    <Label IsVisible="{Binding HasEditErreur}"
+                           Text="{Binding EditErreur}"
+                           TextColor="{StaticResource DangerDark}"
+                           FontSize="12"
+                           FontAttributes="Bold" />
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
+                        <Button Grid.Column="0"
+                                Text="Annuler"
+                                Command="{Binding FermerEditionCommand}"
+                                Style="{StaticResource SecondaryButton}" />
+                        <Button Grid.Column="1"
+                                Text="Enregistrer"
+                                Command="{Binding SauvegarderEditionCommand}"
+                                Style="{StaticResource SuccessButton}" />
+                    </Grid>
+
+                </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+        </Grid>
+
     </Grid>
 </ContentPage>

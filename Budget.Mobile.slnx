@@ -5,6 +5,5 @@
   </Configurations>
   <Project Path="Budget.Mobile/Budget.Mobile.csproj">
     <Platform Solution="*|x64" Project="x64" />
-    <Deploy Solution="Release|*" />
   </Project>
 </Solution>

@@ -3,16 +3,56 @@
     x:Class="Budget.Mobile.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:Budget.Mobile"
     xmlns:views="clr-namespace:Budget.Mobile.Views"
-    Title="Budget.Mobile">
+    Title="Budget Tracker"
+    FlyoutBehavior="{OnIdiom Desktop=Locked, Default=Flyout}"
+    FlyoutWidth="230"
+    FlyoutBackgroundColor="{StaticResource Surface}">
 
-    <TabBar>
-        <ShellContent Title="Dashboard" ContentTemplate="{DataTemplate views:DashboardPage}" />
-        <ShellContent Title="Budgets" ContentTemplate="{DataTemplate views:BudgetPage}" />
-        <ShellContent Title="Ajouter" ContentTemplate="{DataTemplate views:AddTransactionPage}" />
-        <ShellContent Title="Projets" ContentTemplate="{DataTemplate views:ProjetsPage}" />
-        <ShellContent Title="Calendrier" ContentTemplate="{DataTemplate views:CalendarPage}" />
-        <ShellContent Title="Historique" ContentTemplate="{DataTemplate views:TransactionsPage}" />
-    </TabBar>
+    <Shell.FlyoutHeader>
+        <Border BackgroundColor="{StaticResource Primary}"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 0"
+                Padding="20,22,20,18">
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Budget Tracker"
+                       TextColor="{StaticResource White}"
+                       FontFamily="OpenSansSemibold"
+                       FontSize="19"
+                       FontAttributes="Bold" />
+                <Label Text="Finances personnelles"
+                       TextColor="{StaticResource PrimaryDark}"
+                       FontSize="12" />
+            </VerticalStackLayout>
+        </Border>
+    </Shell.FlyoutHeader>
+
+    <FlyoutItem Title="Tableau de bord" Icon="nav_dashboard.png">
+        <ShellContent Title="Tableau de bord" Route="DashboardPage" ContentTemplate="{DataTemplate views:DashboardPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Ajouter" Icon="nav_add.png">
+        <ShellContent Title="Nouvelle Transaction" Route="AddTransactionPage" ContentTemplate="{DataTemplate views:AddTransactionPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Historique" Icon="nav_history.png">
+        <ShellContent Title="Historique" Route="TransactionsPage" ContentTemplate="{DataTemplate views:TransactionsPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Budgets" Icon="nav_budget.png">
+        <ShellContent Title="Suivi Budget" Route="BudgetPage" ContentTemplate="{DataTemplate views:BudgetPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Statistiques" Icon="nav_stats.png">
+        <ShellContent Title="Statistiques" Route="CategoryStatsPage" ContentTemplate="{DataTemplate views:CategoryStatsPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Calendrier" Icon="nav_calendar.png">
+        <ShellContent Title="Bilan Annuel" Route="CalendarPage" ContentTemplate="{DataTemplate views:CalendarPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Projets" Icon="nav_projects.png">
+        <ShellContent Title="Mes Projets" Route="ProjetsPage" ContentTemplate="{DataTemplate views:ProjetsPage}" />
+    </FlyoutItem>
+
 </Shell>
