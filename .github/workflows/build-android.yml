@@ -21,6 +21,17 @@ jobs:
       with:
         dotnet-version: '9.0.x'
 
+    - name: Verrouiller le SDK .NET 9.0 sur le runner
+      run: |
+        SDK_9=$(dotnet --list-sdks | grep '^9\.0\.' | tail -n 1 | awk '{print $1}')
+        if [ -z "$SDK_9" ]; then
+          echo "::error::Aucun SDK .NET 9.0 trouvé !"
+          dotnet --list-sdks
+          exit 1
+        fi
+        printf '{"sdk":{"version":"%s"}}\n' "$SDK_9" > global.json
+        echo "SDK actif : $(dotnet --version)"
+
     - name: Configuration Java 17 (Android SDK)
       uses: actions/setup-java@v4
       with:
@@ -28,7 +39,9 @@ jobs:
         java-version: '17'
 
     - name: Installer le workload MAUI Android
-      run: dotnet workload install maui-android
+      run: |
+        dotnet workload install maui-android
+        dotnet workload list
 
     - name: Installer les dépendances Android SDK (API 35)
       run: |
@@ -37,6 +50,7 @@ jobs:
           -f net9.0-android \
           -p:TargetFrameworks=net9.0-android \
           -p:AndroidSdkDirectory="$ANDROID_HOME" \
+          -p:JavaSdkDirectory="$JAVA_HOME" \
           -p:AcceptAndroidSDKLicenses=true
 
     - name: Restaurer le Keystore Android
@@ -50,6 +64,8 @@ jobs:
           -f net9.0-android \
           -c Release \
           -p:TargetFrameworks=net9.0-android \
+          -p:AndroidSdkDirectory="$ANDROID_HOME" \
+          -p:JavaSdkDirectory="$JAVA_HOME" \
           -p:AndroidPackageFormat=apk \
           -p:AndroidKeyStore=true \
           -p:AndroidSigningKeyStore="$PWD/Budget.Mobile/budget-app.keystore" \
