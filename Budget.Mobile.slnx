@@ -6,4 +6,5 @@
   <Project Path="Budget.Mobile/Budget.Mobile.csproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
+  <Project Path="Budget.Mobile.Tests/Budget.Mobile.Tests.csproj" />
 </Solution>

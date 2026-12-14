@@ -7,9 +7,33 @@ on:
 
 jobs:
   # =======================================================
+  # JOB 0 : Tests unitaires métier (bloquant avant build)
+  # =======================================================
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+
+    - name: Configuration du SDK .NET 9
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Verrouiller le SDK .NET 9.0
+      run: |
+        SDK_9=$(dotnet --list-sdks | grep '^9\.0\.' | tail -n 1 | awk '{print $1}')
+        printf '{"sdk":{"version":"%s"}}\n' "$SDK_9" > global.json
+
+    - name: Exécuter les tests unitaires
+      run: dotnet test Budget.Mobile.Tests/Budget.Mobile.Tests.csproj -c Release --verbosity normal
+
+  # =======================================================
   # JOB 1 : Compilation Windows sur les serveurs GitHub Cloud
   # =======================================================
   build-windows:
+    needs: test
     runs-on: windows-latest
 
     steps:

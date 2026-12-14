@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Fichiers métier purs de Budget.Mobile (sans dépendance au workload MAUI pour une CI ultra-rapide) -->
+  <ItemGroup>
+    <Compile Include="..\Budget.Mobile\Models\TypeCategorie.cs" Link="Linked\TypeCategorie.cs" />
+    <Compile Include="..\Budget.Mobile\Models\LigneBudget.cs" Link="Linked\LigneBudget.cs" />
+    <Compile Include="..\Budget.Mobile\Helpers\BudgetHistoryHelper.cs" Link="Linked\BudgetHistoryHelper.cs" />
+    <Compile Include="..\Budget.Mobile\Helpers\VersionComparisonHelper.cs" Link="Linked\VersionComparisonHelper.cs" />
+    <Compile Include="..\Budget.Mobile\Services\DesjardinsPdfParserService.cs" Link="Linked\DesjardinsPdfParserService.cs" />
+    <Compile Include="..\Budget.Mobile\Services\CategoryInferenceService.cs" Link="Linked\CategoryInferenceService.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\Budget.Mobile\Resources\Fonts\OpenSans-Regular.ttf" Link="Fixtures\OpenSans-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,3 +1,4 @@
+using Budget.Mobile.Helpers;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -93,7 +94,7 @@ public sealed class UpdateCheckService
             if (remote == null || remote.VersionCode <= 0)
                 return new UpdateCheckResult(UpdateCheckStatus.Unreachable, localDisplay, localCode);
 
-            bool isNewer = IsRemoteNewer(localDisplay, localCode, remote.Version, remote.VersionCode);
+            bool isNewer = VersionComparisonHelper.IsRemoteNewer(localDisplay, localCode, remote.Version, remote.VersionCode);
             if (!isNewer)
             {
                 return new UpdateCheckResult(
@@ -163,20 +164,6 @@ public sealed class UpdateCheckService
         if (DeviceInfo.Platform == DevicePlatform.WinUI)
             return "windows-version.json";
         return null;
-    }
-
-    private static bool IsRemoteNewer(string localDisplay, int localCode, string? remoteVersion, int remoteCode)
-    {
-        if (localCode > 0 && remoteCode > 0)
-            return remoteCode > localCode;
-
-        if (Version.TryParse(localDisplay, out var vLocal) &&
-            Version.TryParse(remoteVersion, out var vRemote))
-        {
-            return vRemote > vLocal;
-        }
-
-        return false;
     }
 
     private sealed class RemoteVersionInfo
