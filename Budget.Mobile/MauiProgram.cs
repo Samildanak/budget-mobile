@@ -25,9 +25,15 @@ namespace Budget.Mobile
     		builder.Logging.AddDebug();
 #endif
 
+            builder.Services.AddSingleton<ApiKeyStorageService>();
             builder.Services.AddSingleton<Budget.Mobile.Services.DepenseService>();
             builder.Services.AddSingleton<DesjardinsPdfParserService>();
             builder.Services.AddSingleton<CategoryInferenceService>();
+            builder.Services.AddSingleton<AppShell>();
+
+            // 0. Configuration Clé API
+            builder.Services.AddTransient<ApiKeyViewModel>();
+            builder.Services.AddTransient<ApiKeyPage>();
 
             // 1. Dashboard (Accueil)
             builder.Services.AddTransient<DashboardPage>();

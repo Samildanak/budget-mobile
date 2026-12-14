@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
+             x:Class="Budget.Mobile.Views.ApiKeyPage"
+             x:DataType="vm:ApiKeyViewModel"
+             Title="Clé API"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <ScrollView Padding="{OnIdiom Desktop=24, Default=14}">
+        <VerticalStackLayout Spacing="16"
+                             MaximumWidthRequest="520"
+                             HorizontalOptions="Fill"
+                             VerticalOptions="Center">
+
+            <!-- En-tête -->
+            <Border Style="{StaticResource HeaderCardBorder}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="🔐 Connexion sécurisée"
+                           TextColor="{StaticResource White}"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="20"
+                           FontAttributes="Bold" />
+                    <Label Text="Saisissez votre clé API personnelle. Elle est vérifiée auprès du serveur puis stockée de façon chiffrée sur cet appareil."
+                           TextColor="{StaticResource PrimaryDark}"
+                           FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Statut clé déjà enregistrée -->
+            <Border IsVisible="{Binding HasSavedKey}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{StaticResource Success}"
+                    StrokeThickness="1"
+                    BackgroundColor="{StaticResource SuccessBg}"
+                    Padding="14,10">
+                <Label Text="✅ Une clé API est déjà enregistrée sur cet appareil."
+                       TextColor="{StaticResource SuccessDark}"
+                       FontAttributes="Bold"
+                       FontSize="13" />
+            </Border>
+
+            <!-- Formulaire de saisie -->
+            <Border Style="{StaticResource CardBorder}" Padding="20">
+                <VerticalStackLayout Spacing="14">
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="CLÉ API (X-Api-Key)"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource TextSecondary}" />
+
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <Border Grid.Column="0" Style="{StaticResource InputContainerBorder}">
+                                <Entry Text="{Binding ApiKeyInput, Mode=TwoWay}"
+                                       IsPassword="{Binding IsPasswordMasked}"
+                                       Placeholder="Collez votre clé API ici..."
+                                       ReturnType="Done"
+                                       ReturnCommand="{Binding VerifierEtEnregistrerCommand}" />
+                            </Border>
+
+                            <Button Grid.Column="1"
+                                    Text="{Binding ToggleMaskText}"
+                                    Command="{Binding ToggleMaskCommand}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    WidthRequest="44"
+                                    HeightRequest="44"
+                                    Padding="0" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <!-- Message d'erreur -->
+                    <Border IsVisible="{Binding HasErreur}" Style="{StaticResource ErrorBannerBorder}">
+                        <Label Text="{Binding MessageErreur}"
+                               TextColor="{StaticResource DangerDark}"
+                               FontSize="13"
+                               FontAttributes="Bold" />
+                    </Border>
+
+                    <!-- Message de succès -->
+                    <Border IsVisible="{Binding HasSucces}"
+                            StrokeShape="RoundRectangle 10"
+                            Stroke="{StaticResource Success}"
+                            StrokeThickness="1"
+                            BackgroundColor="{StaticResource SuccessBg}"
+                            Padding="12,8">
+                        <Label Text="{Binding MessageSucces}"
+                               TextColor="{StaticResource SuccessDark}"
+                               FontSize="13"
+                               FontAttributes="Bold" />
+                    </Border>
+
+                    <Button Text="{Binding BoutonValiderTexte}"
+                            Command="{Binding VerifierEtEnregistrerCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            Style="{StaticResource PrimaryButton}"
+                            HeightRequest="48"
+                            FontSize="15" />
+
+                    <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                       IsVisible="{Binding IsBusy}"
+                                       Color="{StaticResource Primary}"
+                                       HorizontalOptions="Center" />
+
+                    <BoxView IsVisible="{Binding HasSavedKey}"
+                             HeightRequest="1"
+                             Color="{StaticResource DividerColor}"
+                             Margin="0,4" />
+
+                    <Button IsVisible="{Binding HasSavedKey}"
+                            Text="Effacer la clé enregistrée sur cet appareil"
+                            Command="{Binding EffacerCleCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            BackgroundColor="{StaticResource DangerBg}"
+                            TextColor="{StaticResource DangerDark}"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="42" />
+
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,21 +1,76 @@
 ﻿using Budget.Mobile.Models;
+using System.Net;
 using System.Net.Http.Json;
 
 namespace Budget.Mobile.Services
 {
+    public enum ApiKeyVerificationStatus
+    {
+        Valid,
+        InvalidKey,
+        ServerMisconfigured,
+        NetworkError
+    }
+
     public class DepenseService
     {
+        public const string ApiKeyHeaderName = "X-Api-Key";
+        private static readonly HttpRequestOptionsKey<bool> SkipUnauthorizedRedirectKey = new("SkipUnauthorizedRedirect");
+
         private readonly HttpClient _httpClient;
+        private readonly ApiKeyStorageService _apiKeyStorage;
 
         public string? LastError { get; private set; }
+        public event EventHandler? UnauthorizedDetected;
 
-        public DepenseService()
+        public DepenseService(ApiKeyStorageService apiKeyStorage)
         {
-            _httpClient = new HttpClient
+            _apiKeyStorage = apiKeyStorage;
+
+            var authHandler = new ApiKeyDelegatingHandler(
+                _apiKeyStorage,
+                () => UnauthorizedDetected?.Invoke(this, EventArgs.Empty))
+            {
+                InnerHandler = new HttpClientHandler()
+            };
+
+            _httpClient = new HttpClient(authHandler)
             {
                 BaseAddress = new Uri("https://budget-api-1072325117496.northamerica-northeast1.run.app/"),
                 Timeout = TimeSpan.FromSeconds(30)
             };
+        }
+
+        public async Task<(ApiKeyVerificationStatus Status, string Message)> VerifyApiKeyAsync(string candidateKey)
+        {
+            var trimmed = (candidateKey ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(trimmed))
+                return (ApiKeyVerificationStatus.InvalidKey, "Veuillez saisir votre clé API.");
+
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/verify");
+                request.Headers.TryAddWithoutValidation(ApiKeyHeaderName, trimmed);
+                request.Options.Set(SkipUnauthorizedRedirectKey, true);
+
+                using var response = await _httpClient.SendAsync(request);
+
+                if (response.IsSuccessStatusCode)
+                    return (ApiKeyVerificationStatus.Valid, "Connexion vérifiée avec succès.");
+
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    return (ApiKeyVerificationStatus.InvalidKey, "Clé API refusée par le serveur. Vérifiez votre saisie.");
+
+                if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                    return (ApiKeyVerificationStatus.ServerMisconfigured, "Le secret API_KEY n'est pas encore configuré sur Cloud Run.");
+
+                return (ApiKeyVerificationStatus.NetworkError, $"Réponse inattendue du serveur ({(int)response.StatusCode}).");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ERREUR API VerifyApiKeyAsync : {ex.Message}");
+                return (ApiKeyVerificationStatus.NetworkError, "Impossible de joindre le serveur. Vérifiez votre connexion Internet.");
+            }
         }
 
         public async Task<List<Depense>> GetDepensesAsync()
@@ -26,11 +81,51 @@ namespace Budget.Mobile.Services
                 var depenses = await _httpClient.GetFromJsonAsync<List<Depense>>("api/depenses");
                 return depenses ?? new List<Depense>();
             }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                LastError = "Clé API manquante ou invalide. Ouvrez « Clé API » dans le menu.";
+                System.Diagnostics.Debug.WriteLine($"ERREUR 401 GetDepensesAsync : {ex.Message}");
+                return new List<Depense>();
+            }
             catch (Exception ex)
             {
                 LastError = "Impossible de joindre le serveur. Vérifiez votre connexion.";
                 System.Diagnostics.Debug.WriteLine($"ERREUR API GetDepensesAsync : {ex.Message}");
                 return new List<Depense>();
+            }
+        }
+
+        private sealed class ApiKeyDelegatingHandler : DelegatingHandler
+        {
+            private readonly ApiKeyStorageService _storage;
+            private readonly Action _onUnauthorized;
+
+            public ApiKeyDelegatingHandler(ApiKeyStorageService storage, Action onUnauthorized)
+            {
+                _storage = storage;
+                _onUnauthorized = onUnauthorized;
+            }
+
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                if (!request.Headers.Contains(ApiKeyHeaderName))
+                {
+                    var key = await _storage.GetApiKeyAsync();
+                    if (!string.IsNullOrWhiteSpace(key))
+                    {
+                        request.Headers.TryAddWithoutValidation(ApiKeyHeaderName, key);
+                    }
+                }
+
+                var response = await base.SendAsync(request, cancellationToken);
+
+                bool skipRedirect = request.Options.TryGetValue(SkipUnauthorizedRedirectKey, out var skip) && skip;
+                if (response.StatusCode == HttpStatusCode.Unauthorized && !skipRedirect)
+                {
+                    _onUnauthorized();
+                }
+
+                return response;
             }
         }
 
