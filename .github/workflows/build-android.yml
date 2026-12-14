@@ -38,6 +38,27 @@ jobs:
         distribution: 'microsoft'
         java-version: '17'
 
+    - name: Restaurer et vérifier le Keystore Android
+      env:
+        KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        KEYSTORE_PATH="$PWD/Budget.Mobile/budget-app.keystore"
+        printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+        echo "Keystore décodé : $(wc -c < "$KEYSTORE_PATH") octets"
+
+        # Vérifier immédiatement le storepass, l'alias et le keypass (échoue en 1s si un secret ne correspond pas)
+        keytool -list -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASS -alias "$KEY_ALIAS"
+        keytool -importkeystore \
+          -srckeystore "$KEYSTORE_PATH" -srcstorepass:env STORE_PASS \
+          -srcalias "$KEY_ALIAS" -srckeypass:env KEY_PASS \
+          -destkeystore /tmp/verify-keystore.p12 -deststoretype PKCS12 -deststorepass:env STORE_PASS \
+          -noprompt > /dev/null
+        rm -f /tmp/verify-keystore.p12
+        echo "Keystore, alias et mots de passe validés avec succès."
+
     - name: Installer le workload MAUI Android
       run: |
         dotnet workload install maui-android
@@ -53,11 +74,11 @@ jobs:
           -p:JavaSdkDirectory="$JAVA_HOME" \
           -p:AcceptAndroidSDKLicenses=true
 
-    - name: Restaurer le Keystore Android
-      run: |
-        echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 --decode > "$PWD/Budget.Mobile/budget-app.keystore"
-
     - name: Compiler et signer l'APK Release
+      env:
+        KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       run: |
         BUILD_NUM="${{ github.run_number }}"
         dotnet publish Budget.Mobile/Budget.Mobile.csproj \
@@ -69,16 +90,16 @@ jobs:
           -p:AndroidPackageFormat=apk \
           -p:AndroidKeyStore=true \
           -p:AndroidSigningKeyStore="$PWD/Budget.Mobile/budget-app.keystore" \
-          -p:AndroidSigningKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}" \
-          -p:AndroidSigningKeyPass="${{ secrets.ANDROID_KEY_PASSWORD }}" \
-          -p:AndroidSigningStorePass="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
+          -p:AndroidSigningKeyAlias="$KEY_ALIAS" \
+          -p:AndroidSigningKeyPass="env:KEY_PASS" \
+          -p:AndroidSigningStorePass="env:STORE_PASS" \
           -p:ApplicationDisplayVersion="1.0.${BUILD_NUM}" \
           -p:ApplicationVersion="${BUILD_NUM}" \
           -o ./publish-android
 
     - name: Nettoyer le Keystore temporaire
       if: always()
-      run: rm -f "$PWD/Budget.Mobile/budget-app.keystore"
+      run: rm -f "$PWD/Budget.Mobile/budget-app.keystore" /tmp/verify-keystore.p12
 
     - name: Préparer les fichiers de distribution Android
       run: |
