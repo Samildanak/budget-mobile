@@ -43,6 +43,10 @@
         <ShellContent Title="Suivi Budget" Route="BudgetPage" ContentTemplate="{DataTemplate views:BudgetPage}" />
     </FlyoutItem>
 
+    <FlyoutItem Title="Charges fixes" Icon="nav_recurring.png">
+        <ShellContent Title="Charges fixes" Route="RecurrencesPage" ContentTemplate="{DataTemplate views:RecurrencesPage}" />
+    </FlyoutItem>
+
     <FlyoutItem Title="Statistiques" Icon="nav_stats.png">
         <ShellContent Title="Statistiques" Route="CategoryStatsPage" ContentTemplate="{DataTemplate views:CategoryStatsPage}" />
     </FlyoutItem>

@@ -47,6 +47,10 @@ namespace Budget.Mobile
             builder.Services.AddTransient<BudgetPage>();
             builder.Services.AddTransient<BudgetViewModel>();
 
+            // 3b. Charges fixes & récurrences
+            builder.Services.AddTransient<RecurrencesPage>();
+            builder.Services.AddTransient<RecurrencesViewModel>();
+
             builder.Services.AddTransient<EditBudgetPage>();
             builder.Services.AddTransient<EditBudgetViewModel>();
 

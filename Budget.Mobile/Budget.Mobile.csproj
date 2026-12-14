@@ -87,6 +87,9 @@
 		<MauiXaml Update="Views\ProjetsPage.xaml">
 			<Generator>MSBuild:Compile</Generator>
 		</MauiXaml>
+		<MauiXaml Update="Views\RecurrencesPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
 		<MauiXaml Update="Views\TransactionsPage.xaml">
 			<Generator>MSBuild:Compile</Generator>
 		</MauiXaml>

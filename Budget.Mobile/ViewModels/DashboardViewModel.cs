@@ -16,6 +16,7 @@ namespace Budget.Mobile.ViewModels
         private readonly DepenseService _depenseService;
         private static readonly CultureInfo CultureCa = new("fr-CA");
         private List<Depense> _listeComplete = new();
+        private List<TransactionRecurrente> _recurrences = new();
 
         [ObservableProperty] private DateTime _moisSelectionne;
         [ObservableProperty] private decimal _solde;
@@ -24,11 +25,14 @@ namespace Budget.Mobile.ViewModels
         [ObservableProperty] private Chart? _graphiqueDepenses;
         [ObservableProperty] private bool _isBusy;
         [ObservableProperty] private string _messageErreur = string.Empty;
+        [ObservableProperty] private int _nombreEcheancesEnAttente;
+        [ObservableProperty] private string _echeancesBandeauTexte = string.Empty;
 
         public ObservableCollection<ItemLegende> MaLegende { get; } = new();
         public ObservableCollection<Depense> DernieresTransactions { get; } = new();
 
         public bool HasErreur => !string.IsNullOrWhiteSpace(MessageErreur);
+        public bool HasEcheancesEnAttente => NombreEcheancesEnAttente > 0;
         public bool HasDepensesMois => MaLegende.Count > 0;
         public bool ShowEmptyChart => !IsBusy && !HasErreur && !HasDepensesMois;
         public bool HasDernieresTransactions => DernieresTransactions.Count > 0;
@@ -62,6 +66,7 @@ namespace Budget.Mobile.ViewModels
         }
 
         partial void OnSoldeChanged(decimal value) => OnPropertyChanged(nameof(SoldeCouleur));
+        partial void OnNombreEcheancesEnAttenteChanged(int value) => OnPropertyChanged(nameof(HasEcheancesEnAttente));
 
         partial void OnMoisSelectionneChanged(DateTime value)
         {
@@ -109,6 +114,12 @@ namespace Budget.Mobile.ViewModels
         }
 
         [RelayCommand]
+        private async Task AllerVersRecurrences()
+        {
+            await Shell.Current.GoToAsync("//RecurrencesPage");
+        }
+
+        [RelayCommand]
         private async Task ImporterPdfRapide()
         {
             try
@@ -140,7 +151,12 @@ namespace Budget.Mobile.ViewModels
 
             try
             {
-                _listeComplete = await _depenseService.GetDepensesAsync();
+                var depensesTask = _depenseService.GetDepensesAsync();
+                var recurrencesTask = _depenseService.GetRecurrencesAsync();
+                await Task.WhenAll(depensesTask, recurrencesTask);
+
+                _listeComplete = depensesTask.Result;
+                _recurrences = recurrencesTask.Result;
                 if (!string.IsNullOrWhiteSpace(_depenseService.LastError))
                 {
                     MessageErreur = _depenseService.LastError;
@@ -175,6 +191,25 @@ namespace Budget.Mobile.ViewModels
             TotalRevenus = revenus;
             TotalDepenses = depenses;
             Solde = revenus - depenses;
+
+            // Vérification des échéances fixes en attente pour ce mois
+            var occurrences = RecurrenceHelper.BuildOccurrencesForMonth(
+                _recurrences,
+                _listeComplete,
+                MoisSelectionne.Year,
+                MoisSelectionne.Month);
+            var enAttente = occurrences.Where(o => !o.EstDejaEnregistree).ToList();
+            NombreEcheancesEnAttente = enAttente.Count;
+            if (enAttente.Count > 0)
+            {
+                string exemples = string.Join(", ", enAttente.Take(3).Select(o => o.Modele.Description));
+                if (enAttente.Count > 3) exemples += "…";
+                EcheancesBandeauTexte = $"⏰ {enAttente.Count} échéance(s) fixe(s) à valider ce mois-ci ({exemples})";
+            }
+            else
+            {
+                EcheancesBandeauTexte = string.Empty;
+            }
 
             // Top 6 dernières transactions du mois sélectionné
             DernieresTransactions.Clear();

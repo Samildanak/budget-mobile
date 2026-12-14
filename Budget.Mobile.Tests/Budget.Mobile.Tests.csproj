@@ -22,7 +22,9 @@
   <ItemGroup>
     <Compile Include="..\Budget.Mobile\Models\TypeCategorie.cs" Link="Linked\TypeCategorie.cs" />
     <Compile Include="..\Budget.Mobile\Models\LigneBudget.cs" Link="Linked\LigneBudget.cs" />
+    <Compile Include="..\Budget.Mobile\Models\TransactionRecurrente.cs" Link="Linked\TransactionRecurrente.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\BudgetHistoryHelper.cs" Link="Linked\BudgetHistoryHelper.cs" />
+    <Compile Include="..\Budget.Mobile\Helpers\RecurrenceHelper.cs" Link="Linked\RecurrenceHelper.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\VersionComparisonHelper.cs" Link="Linked\VersionComparisonHelper.cs" />
     <Compile Include="..\Budget.Mobile\Services\DesjardinsPdfParserService.cs" Link="Linked\DesjardinsPdfParserService.cs" />
     <Compile Include="..\Budget.Mobile\Services\CategoryInferenceService.cs" Link="Linked\CategoryInferenceService.cs" />

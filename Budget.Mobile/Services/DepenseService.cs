@@ -356,5 +356,78 @@ namespace Budget.Mobile.Services
                 return false;
             }
         }
+
+        // --- RÉCURRENCES / CHARGES FIXES ---
+
+        public async Task<List<TransactionRecurrente>> GetRecurrencesAsync()
+        {
+            try
+            {
+                var list = await _httpClient.GetFromJsonAsync<List<TransactionRecurrente>>("api/recurrences");
+                return list ?? new List<TransactionRecurrente>();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur GetRecurrencesAsync : {ex.Message}");
+                return new List<TransactionRecurrente>();
+            }
+        }
+
+        public async Task<int?> AddRecurrenceAsync(TransactionRecurrente item)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("api/recurrences", item);
+                if (response.IsSuccessStatusCode)
+                    return await response.Content.ReadFromJsonAsync<int>();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur AddRecurrenceAsync : {ex.Message}");
+            }
+            return null;
+        }
+
+        public async Task<bool> UpdateRecurrenceAsync(TransactionRecurrente item)
+        {
+            try
+            {
+                var response = await _httpClient.PutAsJsonAsync($"api/recurrences/{item.Id}", item);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur UpdateRecurrenceAsync : {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> SetRecurrenceActiveAsync(int id, bool estActive)
+        {
+            try
+            {
+                var response = await _httpClient.PatchAsJsonAsync($"api/recurrences/{id}/active", estActive);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur SetRecurrenceActiveAsync : {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> DeleteRecurrenceAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync($"api/recurrences/{id}");
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur DeleteRecurrenceAsync : {ex.Message}");
+                return false;
+            }
+        }
     }
 }
