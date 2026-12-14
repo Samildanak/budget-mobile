@@ -28,9 +28,16 @@ namespace Budget.Mobile
         private async void OnShellLoaded(object? sender, EventArgs e)
         {
             Loaded -= OnShellLoaded;
-            if (!await _apiKeyStorage.HasApiKeyAsync())
+            try
             {
-                await NavigateToApiKeyPageAsync();
+                if (!await _apiKeyStorage.HasApiKeyAsync())
+                {
+                    await Dispatcher.DispatchAsync(NavigateToApiKeyPageAsync);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur vérification clé API au démarrage : {ex.Message}");
             }
         }
 

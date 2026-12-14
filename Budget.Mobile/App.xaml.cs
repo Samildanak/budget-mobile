@@ -1,15 +1,18 @@
-﻿using System.Globalization;
+﻿using Budget.Mobile.Services;
+using System.Globalization;
 
 namespace Budget.Mobile
 {
     public partial class App : Application
     {
-        private readonly AppShell _appShell;
+        private readonly ApiKeyStorageService _apiKeyStorage;
+        private readonly DepenseService _depenseService;
 
-        public App(AppShell appShell)
+        public App(ApiKeyStorageService apiKeyStorage, DepenseService depenseService)
         {
             InitializeComponent();
-            _appShell = appShell;
+            _apiKeyStorage = apiKeyStorage;
+            _depenseService = depenseService;
 
             var cultureQuebec = new CultureInfo("fr-CA");
             CultureInfo.DefaultThreadCurrentCulture = cultureQuebec;
@@ -22,7 +25,7 @@ namespace Budget.Mobile
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(_appShell);
+            return new Window(new AppShell(_apiKeyStorage, _depenseService));
         }
     }
 }

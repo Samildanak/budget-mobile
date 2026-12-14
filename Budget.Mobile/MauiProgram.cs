@@ -29,7 +29,6 @@ namespace Budget.Mobile
             builder.Services.AddSingleton<Budget.Mobile.Services.DepenseService>();
             builder.Services.AddSingleton<DesjardinsPdfParserService>();
             builder.Services.AddSingleton<CategoryInferenceService>();
-            builder.Services.AddSingleton<AppShell>();
 
             // 0. Configuration Clé API
             builder.Services.AddTransient<ApiKeyViewModel>();
