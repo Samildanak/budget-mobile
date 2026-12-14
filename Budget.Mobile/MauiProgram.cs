@@ -27,6 +27,7 @@ namespace Budget.Mobile
 
             builder.Services.AddSingleton<ApiKeyStorageService>();
             builder.Services.AddSingleton<Budget.Mobile.Services.DepenseService>();
+            builder.Services.AddSingleton<UpdateCheckService>();
             builder.Services.AddSingleton<DesjardinsPdfParserService>();
             builder.Services.AddSingleton<CategoryInferenceService>();
 

@@ -7,12 +7,17 @@ namespace Budget.Mobile
     {
         private readonly ApiKeyStorageService _apiKeyStorage;
         private readonly DepenseService _depenseService;
+        private readonly UpdateCheckService _updateCheckService;
 
-        public App(ApiKeyStorageService apiKeyStorage, DepenseService depenseService)
+        public App(
+            ApiKeyStorageService apiKeyStorage,
+            DepenseService depenseService,
+            UpdateCheckService updateCheckService)
         {
             InitializeComponent();
             _apiKeyStorage = apiKeyStorage;
             _depenseService = depenseService;
+            _updateCheckService = updateCheckService;
 
             var cultureQuebec = new CultureInfo("fr-CA");
             CultureInfo.DefaultThreadCurrentCulture = cultureQuebec;
@@ -25,7 +30,7 @@ namespace Budget.Mobile
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new AppShell(_apiKeyStorage, _depenseService));
+            return new Window(new AppShell(_apiKeyStorage, _depenseService, _updateCheckService));
         }
     }
 }

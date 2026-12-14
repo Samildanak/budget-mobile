@@ -86,7 +86,18 @@ jobs:
           [System.IO.File]::WriteAllText($installerPath, $content, $utf8NoBom)
           Write-Host "BudgetApp.appinstaller mis à jour en version $pkgVersion"
 
-    # Uploader les 2 fichiers en tant qu'artefacts sur GitHub
+          # 4. Générer windows-version.json pour la détection de mise à jour intégrée à l'app
+          $versionObj = [ordered]@{
+              version       = $pkgVersion
+              versionCode   = [int]"${{ github.run_number }}"
+              installerFile = "BudgetApp.appinstaller"
+              builtAtUtc    = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+          }
+          $versionJson = $versionObj | ConvertTo-Json
+          [System.IO.File]::WriteAllText("$pwd\windows-version.json", $versionJson, $utf8NoBom)
+          Write-Host "windows-version.json généré pour la version $pkgVersion"
+
+    # Uploader les fichiers en tant qu'artefacts sur GitHub
     - name: Sauvegarder les artefacts de mise à jour
       uses: actions/upload-artifact@v4
       with:
@@ -94,6 +105,7 @@ jobs:
         path: |
           BudgetApp.msix
           BudgetApp.appinstaller
+          windows-version.json
         retention-days: 5
 
   # =======================================================
@@ -116,5 +128,6 @@ jobs:
       run: |
         cp ./artifacts/BudgetApp.msix /var/www/budget-app/
         cp ./artifacts/BudgetApp.appinstaller /var/www/budget-app/
+        cp ./artifacts/windows-version.json /var/www/budget-app/
         rm -rf ./artifacts
         echo "Déploiement terminé dans /var/www/budget-app avec succès !"

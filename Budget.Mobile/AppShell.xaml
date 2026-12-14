@@ -59,4 +59,30 @@
         <ShellContent Title="Clé API" Route="ApiKeyPage" ContentTemplate="{DataTemplate views:ApiKeyPage}" />
     </FlyoutItem>
 
+    <Shell.FlyoutFooter>
+        <Border BackgroundColor="{StaticResource SurfaceSubtle}"
+                Stroke="{StaticResource DividerColor}"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 0"
+                Padding="14,10">
+            <VerticalStackLayout Spacing="6">
+                <Label x:Name="VersionLabel"
+                       Text="Version"
+                       FontSize="11"
+                       TextColor="{StaticResource TextMuted}"
+                       HorizontalTextAlignment="Center" />
+                <Button Text="🔄 Vérifier mise à jour"
+                        Clicked="OnCheckUpdateClicked"
+                        BackgroundColor="{StaticResource Surface}"
+                        BorderColor="{StaticResource BorderColor}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource TextSecondary}"
+                        FontSize="11"
+                        HeightRequest="32"
+                        CornerRadius="8"
+                        Padding="8,0" />
+            </VerticalStackLayout>
+        </Border>
+    </Shell.FlyoutFooter>
+
 </Shell>
