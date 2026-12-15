@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:importvm="clr-namespace:Budget.Mobile.ViewModels.Import"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
+             xmlns:models="clr-namespace:Budget.Mobile.Models"
              xmlns:controls="clr-namespace:Budget.Mobile.Controls"
              xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.ImportPdfPage"
@@ -37,6 +38,16 @@
                     </VerticalStackLayout>
 
                     <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center">
+                        <Button Text="{Binding RulesButtonLabel}"
+                                Command="{Binding OuvrirGestionReglesCommand}"
+                                BackgroundColor="#475569"
+                                TextColor="White"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                Padding="10,4"
+                                Margin="0,0,6,4"
+                                HeightRequest="34"
+                                CornerRadius="8" />
                         <Button Text="Décocher doublons"
                                 IsVisible="{Binding HasDuplicates}"
                                 Command="{Binding DeselectDuplicatesCommand}"
@@ -160,6 +171,16 @@
                             FontSize="12"
                             HeightRequest="34"
                             Padding="10,0"
+                            Margin="0,0,6,4"
+                            CornerRadius="8" />
+                    <Button Text="{Binding FilterExcludedLabel}"
+                            IsVisible="{Binding HasAutoExcluded}"
+                            Command="{Binding FilterExcludedCommand}"
+                            BackgroundColor="{Binding FilterExcludedBg}"
+                            TextColor="{Binding FilterExcludedFg}"
+                            FontSize="12"
+                            HeightRequest="34"
+                            Padding="10,0"
                             Margin="0,0,0,4"
                             CornerRadius="8" />
                 </FlexLayout>
@@ -226,7 +247,7 @@
                     StrokeThickness="1"
                     BackgroundColor="#EDF2F7"
                     Padding="12,8">
-                <Grid ColumnDefinitions="42, 95, *, 230, 96, 98, 105" ColumnSpacing="8">
+                <Grid ColumnDefinitions="42, 95, *, 220, 92, 134, 105" ColumnSpacing="8">
                     <Label Grid.Column="0" Text="Imp." FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
                     <Label Grid.Column="1" Text="Date" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
                     <Label Grid.Column="2" Text="Description (modifiable)" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
@@ -254,7 +275,7 @@
                                 BackgroundColor="{Binding RowBackgroundColor}"
                                 Opacity="{Binding RowOpacity}">
 
-                            <Grid ColumnDefinitions="{OnIdiom Desktop='42, 95, *, 230, 96, 98, 105', Default='Auto, *, Auto'}"
+                            <Grid ColumnDefinitions="{OnIdiom Desktop='42, 95, *, 220, 92, 134, 105', Default='Auto, *, Auto'}"
                                   RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto, Auto, Auto'}"
                                   ColumnSpacing="8"
                                   RowSpacing="{OnIdiom Desktop=0, Default=6}">
@@ -296,6 +317,20 @@
                                             HorizontalOptions="Start">
                                         <Label Text="{Binding DuplicateWarning}"
                                                TextColor="#9C640C"
+                                               FontSize="11"
+                                               FontAttributes="Bold"
+                                               LineBreakMode="TailTruncation" />
+                                    </Border>
+
+                                    <Border IsVisible="{Binding IsAutoExcluded}"
+                                            StrokeShape="RoundRectangle 6"
+                                            Stroke="#94A3B8"
+                                            StrokeThickness="1"
+                                            BackgroundColor="#E2E8F0"
+                                            Padding="8,3"
+                                            HorizontalOptions="Start">
+                                        <Label Text="{Binding AutoExcludedBadgeText}"
+                                               TextColor="#334155"
                                                FontSize="11"
                                                FontAttributes="Bold"
                                                LineBreakMode="TailTruncation" />
@@ -374,6 +409,18 @@
                                             HeightRequest="36"
                                             Padding="0"
                                             ToolTipProperties.Text="Fractionner cette ligne en plusieurs catégories"
+                                            VerticalOptions="Center" />
+                                    <Button Text="🚫"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type importvm:ImportPdfViewModel}}, Path=CreerRegleDepuisLigneCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="#F1F5F9"
+                                            TextColor="#475569"
+                                            FontSize="12"
+                                            CornerRadius="8"
+                                            WidthRequest="32"
+                                            HeightRequest="36"
+                                            Padding="0"
+                                            ToolTipProperties.Text="Toujours ignorer automatiquement ce libellé"
                                             VerticalOptions="Center" />
                                 </HorizontalStackLayout>
 
@@ -561,6 +608,142 @@
                             <Button Grid.Column="0" Text="Annuler" Command="{Binding FermerSplitCommand}" Style="{StaticResource SecondaryButton}" />
                             <Button Grid.Column="1" Text="Appliquer le split" Command="{Binding ConfirmerSplitLigneCommand}" IsEnabled="{Binding CanConfirmSplit}" Style="{StaticResource SuccessButton}" />
                         </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+        </Grid>
+
+        <!-- Modale Gestion des règles d'exclusion automatique PDF (Lot F4) -->
+        <Grid IsVisible="{Binding IsManagingRules}" BackgroundColor="#800F172A">
+            <ScrollView VerticalOptions="Center" HorizontalOptions="Fill" Padding="14">
+                <Border Style="{StaticResource CardBorder}"
+                        MaximumWidthRequest="540"
+                        Padding="20"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Center">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="🚫 Règles d'exclusion automatique PDF" Style="{StaticResource SubHeadline}" />
+                                <Label Text="Les lignes contenant ces mots-clés sont décochées automatiquement."
+                                       TextColor="{StaticResource TextSecondary}"
+                                       FontSize="12" />
+                            </VerticalStackLayout>
+                            <controls:HelpInfoButton Grid.Column="1"
+                                                     HelpTitle="Règles d'exclusion PDF"
+                                                     HelpText="{x:Static helpers:HelpTexts.PdfExclusionRulesGuide}" />
+                        </Grid>
+
+                        <!-- Ajout manuel d'un mot-clé -->
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <Border Grid.Column="0" Style="{StaticResource InputContainerBorder}" Padding="8,0">
+                                <Entry Text="{Binding NouveauMotifRegle, Mode=TwoWay}"
+                                       Placeholder="Ex. PAIEMENT CAISSE, VIREMENT..."
+                                       ReturnCommand="{Binding AjouterRegleExclusionCommand}"
+                                       FontSize="13" />
+                            </Border>
+                            <Button Grid.Column="1"
+                                    Text="+ Ajouter"
+                                    Command="{Binding AjouterRegleExclusionCommand}"
+                                    Style="{StaticResource PrimaryButton}"
+                                    HeightRequest="42"
+                                    Padding="14,0" />
+                        </Grid>
+
+                        <!-- Suggestions rapides -->
+                        <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center">
+                            <Label Text="Suggestions :" TextColor="{StaticResource TextMuted}" FontSize="11" Margin="0,0,6,4" />
+                            <Button Text="+ PAIEMENT CAISSE"
+                                    Command="{Binding AjouterSuggestionRegleCommand}"
+                                    CommandParameter="PAIEMENT CAISSE"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="28"
+                                    FontSize="11"
+                                    Padding="8,0"
+                                    Margin="0,0,6,4" />
+                            <Button Text="+ VIREMENT"
+                                    Command="{Binding AjouterSuggestionRegleCommand}"
+                                    CommandParameter="VIREMENT"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="28"
+                                    FontSize="11"
+                                    Padding="8,0"
+                                    Margin="0,0,6,4" />
+                            <Button Text="+ INTERAC"
+                                    Command="{Binding AjouterSuggestionRegleCommand}"
+                                    CommandParameter="INTERAC"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="28"
+                                    FontSize="11"
+                                    Padding="8,0"
+                                    Margin="0,0,0,4" />
+                        </FlexLayout>
+
+                        <Label IsVisible="{Binding HasRulesError}"
+                               Text="{Binding RulesErrorMessage}"
+                               TextColor="{StaticResource DangerDark}"
+                               FontSize="12"
+                               FontAttributes="Bold" />
+
+                        <!-- Liste des règles enregistrées -->
+                        <VerticalStackLayout IsVisible="{Binding HasReglesExclusion}"
+                                             BindableLayout.ItemsSource="{Binding ReglesExclusion}"
+                                             Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:RegleExclusionPdf">
+                                    <Border Padding="10,8"
+                                            StrokeShape="RoundRectangle 10"
+                                            Stroke="{StaticResource BorderColor}"
+                                            BackgroundColor="{StaticResource PageBackground}">
+                                        <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                                            <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="1">
+                                                <Label Text="{Binding Motif}"
+                                                       TextColor="{StaticResource TextPrimary}"
+                                                       FontAttributes="Bold"
+                                                       FontSize="13" />
+                                                <Label Text="{Binding StatutTexte}"
+                                                       TextColor="{StaticResource TextMuted}"
+                                                       FontSize="11" />
+                                            </VerticalStackLayout>
+                                            <Button Grid.Column="1"
+                                                    Text="{Binding BoutonToggleTexte}"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type importvm:ImportPdfViewModel}}, Path=ToggleRegleActiveCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    HeightRequest="32"
+                                                    FontSize="11"
+                                                    Padding="8,0" />
+                                            <Button Grid.Column="2"
+                                                    Text="🗑️"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type importvm:ImportPdfViewModel}}, Path=SupprimerRegleExclusionCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    BackgroundColor="{StaticResource DangerBg}"
+                                                    TextColor="{StaticResource DangerDark}"
+                                                    WidthRequest="34"
+                                                    HeightRequest="32"
+                                                    Padding="0"
+                                                    CornerRadius="8" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Border IsVisible="{Binding ShowEmptyRegles}"
+                                StrokeShape="RoundRectangle 10"
+                                Stroke="{StaticResource DividerColor}"
+                                BackgroundColor="{StaticResource PageBackground}"
+                                Padding="12">
+                            <Label Text="Aucune règle d'exclusion configurée pour le moment. Cliquez sur une suggestion ci-dessus ou ajoutez un mot-clé."
+                                   TextColor="{StaticResource TextMuted}"
+                                   FontSize="12"
+                                   HorizontalTextAlignment="Center" />
+                        </Border>
+
+                        <Button Text="Fermer"
+                                Command="{Binding FermerGestionReglesCommand}"
+                                Style="{StaticResource SecondaryButton}"
+                                Margin="0,4,0,0" />
                     </VerticalStackLayout>
                 </Border>
             </ScrollView>

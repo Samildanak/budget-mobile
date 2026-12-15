@@ -9,8 +9,9 @@ public static class HelpTexts
         "Le Tableau de bord résume vos finances du mois sélectionné :\n\n" +
         "• Utilisez < et > pour changer de mois (et « Aujourd'hui » pour revenir au mois courant).\n" +
         "• Les boutons « Importer PDF » et « + Ajouter » permettent d'enregistrer rapidement vos mouvements.\n" +
-        "• Si un bandeau jaune apparaît en haut, vous avez des charges fixes ou paies à valider en 1 clic.\n" +
-        "• Le graphique montre la répartition de vos dépenses par catégorie (hors transactions fantômes).";
+        "• Le Prévisionnel estime votre total de dépenses de fin de mois (charges fixes + rythme variable).\n" +
+        "• Les blocs « Catégories à surveiller » et « Dérives en hausse » signalent automatiquement vos dépassements (≥ 80 % / 100 %) et les postes qui augmentent.\n" +
+        "• Touchez n'importe quelle alerte ou dérive pour ouvrir directement l'histogramme sur 12 mois de cette catégorie.";
 
     public const string DashboardSolde =
         "Solde du mois = Entrées − Sorties du mois sélectionné.\n\n" +
@@ -76,11 +77,11 @@ public static class HelpTexts
         "C'est le montant théoriquement disponible ce mois-ci pour vos dépenses variables (épicerie, sorties…) et votre épargne.";
 
     public const string StatsGuide =
-        "Analysez vos finances sur 12 mois :\n\n" +
+        "Analysez vos finances sur 12 mois et repérez vos dérives :\n\n" +
         "• Vue Globale : compare vos Revenus (vert) et Dépenses (rouge) chaque mois, avec vos moyennes mensuelles et votre budget global en escalier.\n" +
         "• Par Catégorie : affiche vos dépenses mensuelles sur une catégorie, la ligne du budget fixé (qui suit vos changements datés), la moyenne et un tableau chiffré pliable.\n" +
-        "• Sur téléphone : glissez horizontalement sur le graphique pour parcourir les 12 mois.\n" +
-        "• En bas de la Vue Globale, vous pouvez réintégrer une transaction fantôme en 1 clic.";
+        "• Dérives 📈 : compare un mois donné au mois précédent et à votre moyenne des 6 derniers mois pour identifier immédiatement les catégories qui augmentent ou dépassent plusieurs mois de suite.\n" +
+        "• Sur téléphone : glissez horizontalement sur le graphique pour parcourir les 12 mois.";
 
     public const string CalendarGuide =
         "Le Bilan annuel résume vos Entrées, Sorties et Économies mois par mois sur l'année sélectionnée (hors transactions fantômes).\n\n" +
@@ -90,9 +91,9 @@ public static class HelpTexts
         "Importez vos relevés bancaires Desjardins (Mastercard/Visa ou compte bancaire) :\n\n" +
         "• Chaque ligne est cochée par défaut et sa description est modifiable.\n" +
         "• L'app déduit la catégorie d'après votre historique ; les lignes sans catégorie sont encadrées en orange.\n" +
-        "• Les lignes surlignées en jaune signalent un doublon potentiel (même montant à ±3 jours dans votre base) : cliquez « Décocher doublons » pour les écarter en 1 clic.\n" +
-        "• Utilisez les filtres rapides (Sans catégorie, Doublons) et la propagation par commerçant.\n" +
-        "• Cliquez sur le type (Dépense/Revenu) ou 👻 pour basculer une ligne avant d'importer.";
+        "• Les lignes surlignées en jaune signalent un doublon potentiel (même montant à ±3 jours) : cliquez « Décocher doublons » pour les écarter en 1 clic.\n" +
+        "• Règles d'exclusion 🚫 : les lignes correspondant à vos mots-clés (ex. PAIEMENT CAISSE, virements) sont automatiquement décochées à l'ouverture.\n" +
+        "• Utilisez ✂️ pour fractionner une facture en plusieurs catégories, ou 🚫 sur une ligne pour l'ignorer automatiquement lors des prochains relevés.";
 
     public const string ProjetsGuide =
         "Les Projets vous permettent de suivre le bilan financier dédié d'un événement précis (ex. Chalet, Voyage, Rénovations).\n\n" +
@@ -130,4 +131,27 @@ public static class HelpTexts
         "• Ajoutez autant de parts que nécessaire.\n" +
         "• Le bouton de validation s'active dès que le « Reste à répartir » atteint 0,00 $.\n" +
         "• Dans l'Historique, l'opération est atomique côté serveur (aucun risque de perte).";
+
+    public const string DashboardForecastGuide =
+        "Le prévisionnel estime votre total de dépenses à la fin du mois sans se laisser piéger par vos charges fixes tombées en début de mois :\n\n" +
+        "• Charges fixes déjà enregistrées + charges fixes récurrentes restantes du mois (Lot F1).\n" +
+        "• Dépenses variables : extrapolées au rythme actuel jusqu'à la fin du mois (avec un lissage les 2 premiers jours).\n" +
+        "• Comparez votre projection au budget global du mois (hors transactions fantômes).";
+
+    public const string DashboardAlertsGuide =
+        "Remonte automatiquement les catégories ayant consommé au moins 80 % (orange) ou dépassé 100 % (rouge) de leur budget disponible (report symétrique Jan → mois inclus).\n\n" +
+        "Touchez une ligne pour ouvrir son histogramme sur 12 mois dans Statistiques.";
+
+    public const string DriftsGuide =
+        "Le détecteur de dérives compare vos dépenses du mois choisi à :\n\n" +
+        "• Votre mois précédent (variation à court terme).\n" +
+        "• Votre moyenne mensuelle sur les 6 derniers mois (tendance de fond).\n" +
+        "• Votre plafond budgétaire (repère les catégories en dépassement 2 mois consécutifs ou plus).\n\n" +
+        "Touchez une catégorie pour ouvrir immédiatement son histogramme détaillé.";
+
+    public const string PdfExclusionRulesGuide =
+        "Définissez des mots-clés à ignorer automatiquement lors de l'import de vos relevés PDF (ex. « PAIEMENT CAISSE », « VIREMENT », nom d'un proche).\n\n" +
+        "• La détection ignore les majuscules et les accents.\n" +
+        "• Les lignes correspondantes sont décochées automatiquement dès l'ouverture du PDF (vous pouvez toujours en recocher une manuellement si besoin).\n" +
+        "• Vos règles sont synchronisées sur le serveur : elles fonctionnent sur Windows comme sur Android.";
 }

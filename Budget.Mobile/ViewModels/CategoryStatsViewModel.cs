@@ -11,6 +11,20 @@ using Microsoft.Maui.Graphics;
 
 namespace Budget.Mobile.ViewModels;
 
+public enum StatsSubViewMode
+{
+    Global,
+    Category,
+    Drifts
+}
+
+public enum DriftFilterMode
+{
+    EnHausse,
+    Toutes,
+    EnBaisse
+}
+
 public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributable
 {
     private readonly DepenseService _service;
@@ -24,6 +38,8 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
     public ObservableCollection<CategoryOption> CategoriesDisponibles { get; } = new();
     public ObservableCollection<Depense> TransactionsFantomesAnnee { get; } = new();
     public ObservableCollection<MonthStatRow> DetailsMensuelsCategorie { get; } = new();
+    public ObservableCollection<CategoryDriftDisplayRow> DerivesAffichees { get; } = new();
+    private List<CategoryDriftDisplayRow> _toutesDerivesMois = new();
 
     [ObservableProperty] private bool _afficherDetailMensuel;
 
@@ -38,15 +54,28 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
+        if (query.TryGetValue("mode", out var modeObj) &&
+            string.Equals(modeObj?.ToString(), "derives", StringComparison.OrdinalIgnoreCase))
+        {
+            ActiveMode = StatsSubViewMode.Drifts;
+            return;
+        }
+
         if (query.TryGetValue("categorie", out var catObj) &&
             int.TryParse(catObj?.ToString(), out int catId) &&
-            Enum.IsDefined(typeof(TypeCategorie), catId))
+            catId >= 0)
         {
             var catEnum = (TypeCategorie)catId;
             var match = CategoriesDisponibles.FirstOrDefault(c => c.Value == catEnum);
+            if (match == null)
+            {
+                RafraichirCategoriesDisponibles();
+                match = CategoriesDisponibles.FirstOrDefault(c => c.Value == catEnum);
+            }
+
             if (match != null)
             {
-                IsGlobalMode = false;
+                ActiveMode = StatsSubViewMode.Category;
                 SelectedCategory = match;
             }
         }
@@ -54,14 +83,52 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
 
     public event EventHandler? ChartDataUpdated;
 
-    // --- Navigation entre sous-vues : Global vs Par Catégorie ---
-    [ObservableProperty] private bool _isGlobalMode = true;
+    // --- Navigation entre sous-vues : Global vs Par Catégorie vs Dérives ---
+    [ObservableProperty] private StatsSubViewMode _activeMode = StatsSubViewMode.Global;
 
-    public bool IsCategoryMode => !IsGlobalMode;
+    public bool IsGlobalMode => ActiveMode == StatsSubViewMode.Global;
+    public bool IsCategoryMode => ActiveMode == StatsSubViewMode.Category;
+    public bool IsDriftsMode => ActiveMode == StatsSubViewMode.Drifts;
+    public bool ShowYearSelector => ActiveMode != StatsSubViewMode.Drifts;
+
     public Color GlobalTabBackground => IsGlobalMode ? Colors.White : Color.FromArgb("#34495E");
     public Color GlobalTabTextColor => IsGlobalMode ? Color.FromArgb("#2C3E50") : Color.FromArgb("#D5DBDB");
     public Color CategoryTabBackground => IsCategoryMode ? Colors.White : Color.FromArgb("#34495E");
     public Color CategoryTabTextColor => IsCategoryMode ? Color.FromArgb("#2C3E50") : Color.FromArgb("#D5DBDB");
+    public Color DriftsTabBackground => IsDriftsMode ? Colors.White : Color.FromArgb("#34495E");
+    public Color DriftsTabTextColor => IsDriftsMode ? Color.FromArgb("#2C3E50") : Color.FromArgb("#D5DBDB");
+
+    // --- Sous-vue Dérives (Lot F4) ---
+    [ObservableProperty] private DateTime _moisDerives = new(DateTime.Now.Year, DateTime.Now.Month, 1);
+    [ObservableProperty] private DriftFilterMode _driftFilter = DriftFilterMode.EnHausse;
+    [ObservableProperty] private int _nombreDerivesHausse;
+    [ObservableProperty] private int _nombreDerivesToutes;
+    [ObservableProperty] private int _nombreDerivesBaisse;
+    [ObservableProperty] private int _nombreStreaksBudget;
+    [ObservableProperty] private string _surcoutDerivesAffichage = "0 $";
+
+    public string TitreMoisDerives
+    {
+        get
+        {
+            string m = MoisDerives.ToString("MMMM yyyy", CultureCa);
+            return m.Length > 0 ? char.ToUpper(m[0]) + m[1..] : m;
+        }
+    }
+
+    public bool HasDerivesAffichees => DerivesAffichees.Count > 0;
+    public bool ShowEmptyDerives => !IsBusy && !HasErreur && DerivesAffichees.Count == 0;
+
+    public string FilterHausseLabel => $"En hausse ({NombreDerivesHausse})";
+    public string FilterToutesLabel => $"Toutes ({NombreDerivesToutes})";
+    public string FilterBaisseLabel => $"En baisse ({NombreDerivesBaisse})";
+
+    public Color FilterHausseBg => DriftFilter == DriftFilterMode.EnHausse ? Color.FromArgb("#DC2626") : Color.FromArgb("#F1F5F9");
+    public Color FilterHausseFg => DriftFilter == DriftFilterMode.EnHausse ? Colors.White : Color.FromArgb("#475569");
+    public Color FilterToutesBg => DriftFilter == DriftFilterMode.Toutes ? Color.FromArgb("#1E293B") : Color.FromArgb("#F1F5F9");
+    public Color FilterToutesFg => DriftFilter == DriftFilterMode.Toutes ? Colors.White : Color.FromArgb("#475569");
+    public Color FilterBaisseBg => DriftFilter == DriftFilterMode.EnBaisse ? Color.FromArgb("#059669") : Color.FromArgb("#F1F5F9");
+    public Color FilterBaisseFg => DriftFilter == DriftFilterMode.EnBaisse ? Colors.White : Color.FromArgb("#475569");
 
     // --- Filtres partagés ---
     [ObservableProperty] private int _anneeSelectionnee;
@@ -137,15 +204,42 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
                            ?? CategoriesDisponibles.FirstOrDefault();
     }
 
-    partial void OnIsGlobalModeChanged(bool value)
+    partial void OnActiveModeChanged(StatsSubViewMode value)
     {
+        OnPropertyChanged(nameof(IsGlobalMode));
         OnPropertyChanged(nameof(IsCategoryMode));
+        OnPropertyChanged(nameof(IsDriftsMode));
+        OnPropertyChanged(nameof(ShowYearSelector));
         OnPropertyChanged(nameof(GlobalTabBackground));
         OnPropertyChanged(nameof(GlobalTabTextColor));
         OnPropertyChanged(nameof(CategoryTabBackground));
         OnPropertyChanged(nameof(CategoryTabTextColor));
+        OnPropertyChanged(nameof(DriftsTabBackground));
+        OnPropertyChanged(nameof(DriftsTabTextColor));
         ChartDataUpdated?.Invoke(this, EventArgs.Empty);
     }
+
+    partial void OnMoisDerivesChanged(DateTime value)
+    {
+        OnPropertyChanged(nameof(TitreMoisDerives));
+        RecalculerDerives();
+    }
+
+    partial void OnDriftFilterChanged(DriftFilterMode value)
+    {
+        OnPropertyChanged(nameof(FilterHausseBg));
+        OnPropertyChanged(nameof(FilterHausseFg));
+        OnPropertyChanged(nameof(FilterToutesBg));
+        OnPropertyChanged(nameof(FilterToutesFg));
+        OnPropertyChanged(nameof(FilterBaisseBg));
+        OnPropertyChanged(nameof(FilterBaisseFg));
+        AppliquerFiltreDerives();
+    }
+
+    partial void OnNombreDerivesHausseChanged(int value) => OnPropertyChanged(nameof(FilterHausseLabel));
+    partial void OnNombreDerivesToutesChanged(int value) => OnPropertyChanged(nameof(FilterToutesLabel));
+    partial void OnNombreDerivesBaisseChanged(int value) => OnPropertyChanged(nameof(FilterBaisseLabel));
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyDerives));
 
     partial void OnGlobalBudgetMensuelChanged(decimal value)
     {
@@ -168,6 +262,7 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
     partial void OnMessageErreurChanged(string value)
     {
         OnPropertyChanged(nameof(HasErreur));
+        OnPropertyChanged(nameof(ShowEmptyDerives));
     }
 
     partial void OnDepassementBadgeTexteChanged(string value)
@@ -186,10 +281,38 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
     }
 
     [RelayCommand]
-    private void SelectGlobalMode() => IsGlobalMode = true;
+    private void SelectGlobalMode() => ActiveMode = StatsSubViewMode.Global;
 
     [RelayCommand]
-    private void SelectCategoryMode() => IsGlobalMode = false;
+    private void SelectCategoryMode() => ActiveMode = StatsSubViewMode.Category;
+
+    [RelayCommand]
+    private void SelectDriftsMode() => ActiveMode = StatsSubViewMode.Drifts;
+
+    [RelayCommand]
+    private void ChangerMoisDerives(int delta) => MoisDerives = MoisDerives.AddMonths(delta);
+
+    [RelayCommand]
+    private void FilterDerivesHausse() => DriftFilter = DriftFilterMode.EnHausse;
+
+    [RelayCommand]
+    private void FilterDerivesToutes() => DriftFilter = DriftFilterMode.Toutes;
+
+    [RelayCommand]
+    private void FilterDerivesBaisse() => DriftFilter = DriftFilterMode.EnBaisse;
+
+    [RelayCommand]
+    private void InspecterCategorieDerive(CategoryDriftDisplayRow? row)
+    {
+        if (row == null) return;
+        var match = CategoriesDisponibles.FirstOrDefault(c => c.Value == row.Categorie);
+        if (match != null)
+        {
+            AnneeSelectionnee = MoisDerives.Year;
+            SelectedCategory = match;
+            ActiveMode = StatsSubViewMode.Category;
+        }
+    }
 
     [RelayCommand]
     public async Task ChargerDonnees()
@@ -262,6 +385,51 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
         RecalculerFantomesAnnee();
         RecalculerGlobal();
         RecalculerParCategorie();
+        RecalculerDerives();
+    }
+
+    private void RecalculerDerives()
+    {
+        var items = ForecastAndAlertHelper.ComputeCategoryDrifts(
+            _toutesDepenses,
+            _historiqueObjectifs,
+            MoisDerives.Year,
+            MoisDerives.Month);
+
+        _toutesDerivesMois = items.Select(i => new CategoryDriftDisplayRow(i)).ToList();
+
+        var enHausse = _toutesDerivesMois
+            .Where(d => d.Tendance is TendanceCategorie.ForteHausse or TendanceCategorie.Hausse)
+            .ToList();
+
+        NombreDerivesToutes = _toutesDerivesMois.Count;
+        NombreDerivesHausse = enHausse.Count;
+        NombreDerivesBaisse = _toutesDerivesMois.Count(d => d.Tendance == TendanceCategorie.Baisse);
+        NombreStreaksBudget = _toutesDerivesMois.Count(d => d.MoisConsecutifsAuDessusBudget >= 2);
+
+        decimal surcout = enHausse.Where(d => d.DeltaVsMoyenne > 0m).Sum(d => d.DeltaVsMoyenne);
+        SurcoutDerivesAffichage = surcout > 0m
+            ? $"+{surcout.ToString("C0", CultureCa)}"
+            : "0 $";
+
+        AppliquerFiltreDerives();
+    }
+
+    private void AppliquerFiltreDerives()
+    {
+        IEnumerable<CategoryDriftDisplayRow> filtered = DriftFilter switch
+        {
+            DriftFilterMode.EnHausse => _toutesDerivesMois.Where(d => d.Tendance is TendanceCategorie.ForteHausse or TendanceCategorie.Hausse),
+            DriftFilterMode.EnBaisse => _toutesDerivesMois.Where(d => d.Tendance == TendanceCategorie.Baisse),
+            _ => _toutesDerivesMois
+        };
+
+        DerivesAffichees.Clear();
+        foreach (var row in filtered)
+            DerivesAffichees.Add(row);
+
+        OnPropertyChanged(nameof(HasDerivesAffichees));
+        OnPropertyChanged(nameof(ShowEmptyDerives));
     }
 
     private void RecalculerFantomesAnnee()

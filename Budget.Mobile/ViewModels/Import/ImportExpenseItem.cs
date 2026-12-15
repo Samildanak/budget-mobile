@@ -76,6 +76,21 @@ public partial class ImportExpenseItem : ObservableObject
     [NotifyPropertyChangedFor(nameof(RowBackgroundColor))]
     [NotifyPropertyChangedFor(nameof(RowBorderColor))]
     [NotifyPropertyChangedFor(nameof(RowBorderThickness))]
+    [NotifyPropertyChangedFor(nameof(AutoExcludedBadgeText))]
+    private bool _isAutoExcluded;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutoExcludedBadgeText))]
+    private string? _autoExcludedRuleName;
+
+    public string AutoExcludedBadgeText => string.IsNullOrWhiteSpace(AutoExcludedRuleName)
+        ? "🚫 Auto-exclu par règle"
+        : $"🚫 Auto-exclu (« {AutoExcludedRuleName} »)";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RowBackgroundColor))]
+    [NotifyPropertyChangedFor(nameof(RowBorderColor))]
+    [NotifyPropertyChangedFor(nameof(RowBorderThickness))]
     [NotifyPropertyChangedFor(nameof(CategoryBorderColor))]
     private bool _hasValidationError;
 
@@ -111,13 +126,17 @@ public partial class ImportExpenseItem : ObservableObject
         ? Color.FromArgb("#FDEDEC")
         : IsDuplicate
             ? Color.FromArgb("#FFF8DB")
-            : Colors.White;
+            : IsAutoExcluded
+                ? Color.FromArgb("#F1F5F9")
+                : Colors.White;
 
     public Color RowBorderColor => HasValidationError
         ? Color.FromArgb("#E74C3C")
         : IsDuplicate
             ? Color.FromArgb("#F39C12")
-            : Color.FromArgb("#E2E8F0");
+            : IsAutoExcluded
+                ? Color.FromArgb("#94A3B8")
+                : Color.FromArgb("#E2E8F0");
 
     public double RowBorderThickness => (HasValidationError || IsDuplicate) ? 1.8 : 1.0;
 

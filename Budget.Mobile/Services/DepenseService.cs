@@ -530,5 +530,75 @@ namespace Budget.Mobile.Services
                 return false;
             }
         }
+
+        // --- RÈGLES D'EXCLUSION AUTOMATIQUE À L'IMPORT PDF ---
+
+        public async Task<List<RegleExclusionPdf>> GetReglesExclusionPdfAsync()
+        {
+            try
+            {
+                var list = await _httpClient.GetFromJsonAsync<List<RegleExclusionPdf>>("api/regles-exclusion-pdf");
+                return list ?? new List<RegleExclusionPdf>();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur GetReglesExclusionPdfAsync : {ex.Message}");
+                return new List<RegleExclusionPdf>();
+            }
+        }
+
+        public async Task<(RegleExclusionPdf? Created, string? ErrorMessage)> CreateRegleExclusionPdfAsync(string motif)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync(
+                    "api/regles-exclusion-pdf",
+                    new SaveRegleExclusionPdfDto { Motif = motif.Trim() });
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var created = await response.Content.ReadFromJsonAsync<RegleExclusionPdf>();
+                    return (created, null);
+                }
+
+                string msg = response.StatusCode == HttpStatusCode.Conflict
+                    ? "Cette règle d'exclusion existe déjà."
+                    : "Impossible d'enregistrer cette règle d'exclusion.";
+                return (null, msg);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur CreateRegleExclusionPdfAsync : {ex.Message}");
+                return (null, "Impossible de joindre le serveur.");
+            }
+        }
+
+        public async Task<bool> SetRegleExclusionPdfActiveAsync(int id, bool estActive)
+        {
+            try
+            {
+                var response = await _httpClient.PatchAsJsonAsync($"api/regles-exclusion-pdf/{id}/active", estActive);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur SetRegleExclusionPdfActiveAsync : {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> DeleteRegleExclusionPdfAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync($"api/regles-exclusion-pdf/{id}");
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur DeleteRegleExclusionPdfAsync : {ex.Message}");
+                return false;
+            }
+        }
     }
 }

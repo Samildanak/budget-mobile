@@ -14,7 +14,8 @@ public enum ImportFilterMode
 {
     Toutes,
     SansCategorie,
-    Doublons
+    Doublons,
+    AutoExclues
 }
 
 public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
@@ -27,6 +28,20 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
     public ObservableCollection<ImportExpenseItem> Items { get; } = new();
     public ObservableCollection<ImportExpenseItem> DisplayedItems { get; } = new();
     public ObservableCollection<SplitPartRow> SplitParts { get; } = new();
+    public ObservableCollection<RegleExclusionPdf> ReglesExclusion { get; } = new();
+
+    // --- Modale Règles d'exclusion PDF (Lot F4) ---
+    [ObservableProperty] private bool _isManagingRules;
+    [ObservableProperty] private string _nouveauMotifRegle = string.Empty;
+    [ObservableProperty] private string _rulesErrorMessage = string.Empty;
+    [ObservableProperty] private int _autoExcludedCount;
+    [ObservableProperty] private int _activeRulesCount;
+
+    public bool HasRulesError => !string.IsNullOrWhiteSpace(RulesErrorMessage);
+    public bool HasAutoExcluded => AutoExcludedCount > 0;
+    public bool HasReglesExclusion => ReglesExclusion.Count > 0;
+    public bool ShowEmptyRegles => ReglesExclusion.Count == 0;
+    public string RulesButtonLabel => ActiveRulesCount > 0 ? $"🚫 Règles ({ActiveRulesCount})" : "🚫 Règles";
 
     // --- Modale Fractionnement d'une ligne PDF ---
     private ImportExpenseItem? _itemASplit;
@@ -71,10 +86,13 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
     public Color FilterMissingFg => ActiveFilter == ImportFilterMode.SansCategorie ? Colors.White : Color.FromArgb("#475569");
     public Color FilterDupBg => ActiveFilter == ImportFilterMode.Doublons ? Color.FromArgb("#B45309") : Color.FromArgb("#F1F5F9");
     public Color FilterDupFg => ActiveFilter == ImportFilterMode.Doublons ? Colors.White : Color.FromArgb("#475569");
+    public Color FilterExcludedBg => ActiveFilter == ImportFilterMode.AutoExclues ? Color.FromArgb("#475569") : Color.FromArgb("#F1F5F9");
+    public Color FilterExcludedFg => ActiveFilter == ImportFilterMode.AutoExclues ? Colors.White : Color.FromArgb("#475569");
 
     public string FilterAllLabel => $"Toutes ({TotalCount})";
     public string FilterMissingLabel => $"Sans catégorie ({MissingCategoryCount})";
     public string FilterDupLabel => $"Doublons ({DuplicateCount})";
+    public string FilterExcludedLabel => $"Auto-exclues ({AutoExcludedCount})";
 
     // --- Propagation intelligente par commerçant ---
     [ObservableProperty] private string _propagationBannerText = string.Empty;
@@ -114,6 +132,14 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
     }
 
     partial void OnSplitErreurChanged(string value) => OnPropertyChanged(nameof(HasSplitErreur));
+    partial void OnRulesErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasRulesError));
+    partial void OnActiveRulesCountChanged(int value) => OnPropertyChanged(nameof(RulesButtonLabel));
+
+    partial void OnAutoExcludedCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasAutoExcluded));
+        OnPropertyChanged(nameof(FilterExcludedLabel));
+    }
 
     [RelayCommand]
     private void OuvrirSplitLigne(ImportExpenseItem? item)
@@ -294,6 +320,8 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
         OnPropertyChanged(nameof(FilterMissingFg));
         OnPropertyChanged(nameof(FilterDupBg));
         OnPropertyChanged(nameof(FilterDupFg));
+        OnPropertyChanged(nameof(FilterExcludedBg));
+        OnPropertyChanged(nameof(FilterExcludedFg));
         AppliquerFiltreAffichage();
     }
 
@@ -302,6 +330,160 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
     [RelayCommand] private void FilterAll() => ActiveFilter = ImportFilterMode.Toutes;
     [RelayCommand] private void FilterMissing() => ActiveFilter = ImportFilterMode.SansCategorie;
     [RelayCommand] private void FilterDuplicates() => ActiveFilter = ImportFilterMode.Doublons;
+    [RelayCommand] private void FilterExcluded() => ActiveFilter = ImportFilterMode.AutoExclues;
+
+    // --- Gestion des règles d'exclusion PDF ---
+
+    [RelayCommand]
+    private void OuvrirGestionRegles()
+    {
+        RulesErrorMessage = string.Empty;
+        NouveauMotifRegle = string.Empty;
+        IsManagingRules = true;
+    }
+
+    [RelayCommand]
+    private void FermerGestionRegles()
+    {
+        IsManagingRules = false;
+        RulesErrorMessage = string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task AjouterRegleExclusion()
+    {
+        await CreerRegleInternalAsync(NouveauMotifRegle);
+    }
+
+    [RelayCommand]
+    private async Task AjouterSuggestionRegle(string? motif)
+    {
+        if (string.IsNullOrWhiteSpace(motif)) return;
+        await CreerRegleInternalAsync(motif);
+    }
+
+    [RelayCommand]
+    private async Task CreerRegleDepuisLigne(ImportExpenseItem? item)
+    {
+        if (item == null || Shell.Current == null) return;
+
+        string suggestion = PdfExclusionHelper.SuggestKeywordFromDescription(
+            !string.IsNullOrWhiteSpace(item.OriginalDescription) ? item.OriginalDescription : item.AdjustedDescription);
+
+        string? motif = await Shell.Current.DisplayPromptAsync(
+            "Ignorer automatiquement à l'avenir",
+            "Saisissez le mot-clé à exclure automatiquement lors de vos prochains imports PDF (insensible à la casse/accents) :",
+            accept: "Créer la règle",
+            cancel: "Annuler",
+            initialValue: suggestion,
+            maxLength: 100);
+
+        if (string.IsNullOrWhiteSpace(motif)) return;
+
+        var (ok, err) = await CreerRegleInternalAsync(motif);
+        if (!ok && !string.IsNullOrWhiteSpace(err))
+        {
+            await Shell.Current.DisplayAlert("Règle d'exclusion", err, "OK");
+        }
+    }
+
+    private async Task<(bool Ok, string? Error)> CreerRegleInternalAsync(string? motif)
+    {
+        RulesErrorMessage = string.Empty;
+        string trimmed = (motif ?? string.Empty).Trim();
+        if (trimmed.Length < 2)
+        {
+            RulesErrorMessage = "Saisissez un mot-clé d'au moins 2 caractères.";
+            return (false, RulesErrorMessage);
+        }
+
+        var (created, error) = await _depenseService.CreateRegleExclusionPdfAsync(trimmed);
+        if (created == null)
+        {
+            RulesErrorMessage = error ?? "Impossible d'enregistrer cette règle.";
+            return (false, RulesErrorMessage);
+        }
+
+        NouveauMotifRegle = string.Empty;
+        await RechargerReglesEtReevaluerAsync();
+        return (true, null);
+    }
+
+    [RelayCommand]
+    private async Task ToggleRegleActive(RegleExclusionPdf? rule)
+    {
+        if (rule == null) return;
+        RulesErrorMessage = string.Empty;
+        bool ok = await _depenseService.SetRegleExclusionPdfActiveAsync(rule.Id, !rule.EstActive);
+        if (!ok)
+        {
+            RulesErrorMessage = "Impossible de modifier l'état de cette règle.";
+            return;
+        }
+        await RechargerReglesEtReevaluerAsync();
+    }
+
+    [RelayCommand]
+    private async Task SupprimerRegleExclusion(RegleExclusionPdf? rule)
+    {
+        if (rule == null) return;
+        RulesErrorMessage = string.Empty;
+        bool ok = await _depenseService.DeleteRegleExclusionPdfAsync(rule.Id);
+        if (!ok)
+        {
+            RulesErrorMessage = "Impossible de supprimer cette règle.";
+            return;
+        }
+        await RechargerReglesEtReevaluerAsync();
+    }
+
+    private async Task RechargerReglesEtReevaluerAsync()
+    {
+        var list = await _depenseService.GetReglesExclusionPdfAsync();
+        MettreAJourCollectionRegles(list);
+        ReevaluerExclusionsSurItems();
+    }
+
+    private void MettreAJourCollectionRegles(List<RegleExclusionPdf> list)
+    {
+        ReglesExclusion.Clear();
+        foreach (var r in list)
+            ReglesExclusion.Add(r);
+
+        ActiveRulesCount = ReglesExclusion.Count(r => r.EstActive);
+        OnPropertyChanged(nameof(HasReglesExclusion));
+        OnPropertyChanged(nameof(ShowEmptyRegles));
+    }
+
+    private void ReevaluerExclusionsSurItems()
+    {
+        var rulesSnapshot = ReglesExclusion.ToList();
+        foreach (var item in Items)
+        {
+            bool wasExcluded = item.IsAutoExcluded;
+            var matched = PdfExclusionHelper.FindMatchingRule(
+                item.OriginalDescription,
+                item.AdjustedDescription,
+                rulesSnapshot);
+
+            if (matched != null)
+            {
+                item.IsAutoExcluded = true;
+                item.AutoExcludedRuleName = matched.Motif;
+                if (!wasExcluded)
+                    item.IsSelected = false;
+            }
+            else if (wasExcluded)
+            {
+                item.IsAutoExcluded = false;
+                item.AutoExcludedRuleName = null;
+                item.IsSelected = true;
+            }
+        }
+
+        RecalculerResume();
+        AppliquerFiltreAffichage();
+    }
 
     [RelayCommand]
     private void AppliquerPropagation()
@@ -368,12 +550,16 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
             var catTask = _depenseService.GetCategoriesAsync();
             var parseTask = Task.Run(() => _pdfParser.ParseFile(filePath));
             var historyTask = _depenseService.GetDepensesAsync();
+            var rulesTask = _depenseService.GetReglesExclusionPdfAsync();
 
-            await Task.WhenAll(catTask, parseTask, historyTask);
+            await Task.WhenAll(catTask, parseTask, historyTask, rulesTask);
 
             AvailableCategories = CategoryHelper.GetActiveCategories()
                 .Select(c => new CategoryOption(c))
                 .ToList();
+
+            MettreAJourCollectionRegles(rulesTask.Result);
+            var rulesSnapshot = ReglesExclusion.ToList();
 
             var parseResult = parseTask.Result;
             var history = historyTask.Result;
@@ -398,6 +584,11 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
                     ? AvailableCategories.FirstOrDefault(c => c.Value == inf.Categorie.Value)
                     : null;
 
+                var matchedRule = PdfExclusionHelper.FindMatchingRule(
+                    tx.OriginalDescription,
+                    tx.Description,
+                    rulesSnapshot);
+
                 var item = new ImportExpenseItem
                 {
                     Date = tx.Date,
@@ -406,7 +597,9 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
                     Montant = tx.Montant,
                     EstRevenu = tx.EstRevenu,
                     SelectedCategoryOption = matchedOption,
-                    IsSelected = true,
+                    IsSelected = matchedRule == null,
+                    IsAutoExcluded = matchedRule != null,
+                    AutoExcludedRuleName = matchedRule?.Motif,
                     IsDuplicate = inf.IsDuplicate,
                     DuplicateWarning = inf.DuplicateWarning,
                     AvailableCategories = AvailableCategories
@@ -499,6 +692,7 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
         {
             ImportFilterMode.SansCategorie => query.Where(i => i.SelectedCategoryOption == null),
             ImportFilterMode.Doublons => query.Where(i => i.IsDuplicate),
+            ImportFilterMode.AutoExclues => query.Where(i => i.IsAutoExcluded),
             _ => query
         };
 
@@ -522,6 +716,7 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
         SelectedCount = selected.Count;
         MissingCategoryCount = selected.Count(i => i.SelectedCategoryOption == null);
         DuplicateCount = Items.Count(i => i.IsDuplicate);
+        AutoExcludedCount = Items.Count(i => i.IsAutoExcluded);
         TotalEntrees = selected.Where(i => i.EstRevenu && !i.EstFantome).Sum(i => i.Montant);
         TotalSorties = selected.Where(i => !i.EstRevenu && !i.EstFantome).Sum(i => i.Montant);
 

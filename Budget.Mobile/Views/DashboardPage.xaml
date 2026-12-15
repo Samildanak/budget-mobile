@@ -200,6 +200,240 @@
                 </Grid>
             </Border>
 
+            <!-- Prévisionnel de fin de mois (Lot F4) -->
+            <Border IsVisible="{Binding HasForecastBudget}" Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                        <HorizontalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
+                            <Label Text="{Binding ForecastTitre}" Style="{StaticResource SubHeadline}" VerticalOptions="Center" />
+                            <controls:HelpInfoButton HelpTitle="Prévisionnel de fin de mois"
+                                                     HelpText="{x:Static helpers:HelpTexts.DashboardForecastGuide}" />
+                        </HorizontalStackLayout>
+
+                        <Border Grid.Column="1"
+                                StrokeShape="RoundRectangle 8"
+                                StrokeThickness="0"
+                                BackgroundColor="{Binding ForecastBadgeBg}"
+                                Padding="10,4"
+                                VerticalOptions="Center">
+                            <Label Text="{Binding ForecastEcartTexte}"
+                                   TextColor="{Binding ForecastEcartCouleur}"
+                                   FontSize="12"
+                                   FontAttributes="Bold" />
+                        </Border>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="{OnIdiom Desktop='*, *, *', Default='*, *'}"
+                          RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                          ColumnSpacing="12"
+                          RowSpacing="8">
+                        <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="1">
+                            <Label Text="Projection fin de mois" TextColor="{StaticResource TextMuted}" FontSize="11" />
+                            <Label Text="{Binding ForecastProjectionTexte}"
+                                   TextColor="{StaticResource TextPrimary}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="20"
+                                   FontAttributes="Bold" />
+                            <Label Text="{Binding ForecastChargesFixesTexte}"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="11" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="1">
+                            <Label Text="Budget global du mois" TextColor="{StaticResource TextMuted}" FontSize="11" />
+                            <Label Text="{Binding ForecastBudgetTexte}"
+                                   TextColor="{StaticResource Primary}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="20"
+                                   FontAttributes="Bold" />
+                            <Label Text="{Binding ForecastRythmeTexte}"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="11" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                             Grid.Column="{OnIdiom Desktop=2, Default=0}"
+                                             Grid.ColumnSpan="{OnIdiom Desktop=1, Default=2}"
+                                             Spacing="6"
+                                             VerticalOptions="Center">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <Label Grid.Column="0" Text="Budget consommé" TextColor="{StaticResource TextSecondary}" FontSize="11" />
+                                <Label Grid.Column="1" Text="Avancement du mois" TextColor="{StaticResource TextMuted}" FontSize="10" />
+                            </Grid>
+                            <ProgressBar Progress="{Binding ForecastProgressConsomme}"
+                                         ProgressColor="{Binding ForecastProgressColor}"
+                                         HeightRequest="8" />
+                            <ProgressBar Progress="{Binding ForecastProgressTemps}"
+                                         ProgressColor="#94A3B8"
+                                         HeightRequest="4" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Pilotage : Catégories à surveiller (80%/100%) + Dérives en hausse -->
+            <Grid ColumnDefinitions="{OnIdiom Desktop='*, *', Default='*'}"
+                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                  ColumnSpacing="16"
+                  RowSpacing="16">
+
+                <!-- Alertes budget >= 80% / > 100% -->
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <HorizontalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
+                                <Label Text="🚨 Catégories à surveiller" Style="{StaticResource SubHeadline}" VerticalOptions="Center" />
+                                <controls:HelpInfoButton HelpTitle="Catégories à surveiller"
+                                                         HelpText="{x:Static helpers:HelpTexts.DashboardAlertsGuide}" />
+                            </HorizontalStackLayout>
+                            <Label Grid.Column="1"
+                                   Text="{Binding AlertesResumeTexte}"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="11"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center" />
+                        </Grid>
+
+                        <VerticalStackLayout IsVisible="{Binding HasAlertesCategories}"
+                                             BindableLayout.ItemsSource="{Binding AlertesCategories}"
+                                             Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:CategoryAlertDisplayRow">
+                                    <Border Padding="10,8"
+                                            StrokeShape="RoundRectangle 10"
+                                            Stroke="{Binding CardBorder}"
+                                            BackgroundColor="{Binding CardBackground}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:DashboardViewModel}}, Path=OuvrirStatsCategorieCommand}"
+                                                                  CommandParameter="{Binding Categorie}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="4">
+                                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                                                <Label Grid.Column="0"
+                                                       Text="{Binding NomCategorie}"
+                                                       TextColor="{StaticResource TextPrimary}"
+                                                       FontAttributes="Bold"
+                                                       FontSize="13"
+                                                       LineBreakMode="TailTruncation"
+                                                       VerticalOptions="Center" />
+                                                <Border Grid.Column="1"
+                                                        StrokeShape="RoundRectangle 6"
+                                                        StrokeThickness="0"
+                                                        BackgroundColor="{Binding BadgeBackground}"
+                                                        Padding="8,2">
+                                                    <Label Text="{Binding BadgePourcentage}"
+                                                           TextColor="{Binding BadgeTextColor}"
+                                                           FontSize="11"
+                                                           FontAttributes="Bold" />
+                                                </Border>
+                                            </Grid>
+                                            <ProgressBar Progress="{Binding ProgressionBarre}"
+                                                         ProgressColor="{Binding AccentColor}"
+                                                         HeightRequest="6" />
+                                            <Grid ColumnDefinitions="*, Auto">
+                                                <Label Grid.Column="0" Text="{Binding DetailMontants}" TextColor="{StaticResource TextSecondary}" FontSize="11" />
+                                                <Label Grid.Column="1" Text="{Binding ResteTexte}" TextColor="{Binding BadgeTextColor}" FontSize="11" FontAttributes="Bold" />
+                                            </Grid>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Border IsVisible="{Binding ShowNoAlertesCategories}"
+                                StrokeShape="RoundRectangle 10"
+                                Stroke="#BBF7D0"
+                                BackgroundColor="#F0FDF4"
+                                Padding="12,10">
+                            <Label Text="✅ Toutes vos catégories budgétées sont sous 80 % ce mois-ci."
+                                   TextColor="#166534"
+                                   FontSize="12"
+                                   FontAttributes="Bold" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Dérives en hausse -->
+                <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                        Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                        Style="{StaticResource CardBorder}">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <HorizontalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
+                                <Label Text="📈 Dérives en hausse" Style="{StaticResource SubHeadline}" VerticalOptions="Center" />
+                                <controls:HelpInfoButton HelpTitle="Détecteur de dérives"
+                                                         HelpText="{x:Static helpers:HelpTexts.DriftsGuide}" />
+                            </HorizontalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="Analyser →"
+                                    Command="{Binding AllerVersDerivesCommand}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="30"
+                                    Padding="10,0"
+                                    FontSize="11" />
+                        </Grid>
+
+                        <VerticalStackLayout IsVisible="{Binding HasTopDerives}"
+                                             BindableLayout.ItemsSource="{Binding TopDerives}"
+                                             Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:CategoryDriftDisplayRow">
+                                    <Border Padding="10,8"
+                                            StrokeShape="RoundRectangle 10"
+                                            Stroke="{StaticResource DividerColor}"
+                                            BackgroundColor="{StaticResource PageBackground}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:DashboardViewModel}}, Path=OuvrirStatsCategorieCommand}"
+                                                                  CommandParameter="{Binding Categorie}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="4">
+                                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                                                <Label Grid.Column="0"
+                                                       Text="{Binding NomCategorie}"
+                                                       TextColor="{StaticResource TextPrimary}"
+                                                       FontAttributes="Bold"
+                                                       FontSize="13"
+                                                       LineBreakMode="TailTruncation"
+                                                       VerticalOptions="Center" />
+                                                <HorizontalStackLayout Grid.Column="1" Spacing="4">
+                                                    <Border IsVisible="{Binding HasStreak}"
+                                                            StrokeShape="RoundRectangle 6"
+                                                            StrokeThickness="0"
+                                                            BackgroundColor="#FEE2E2"
+                                                            Padding="6,2">
+                                                        <Label Text="{Binding StreakTexte}" TextColor="#991B1B" FontSize="10" FontAttributes="Bold" />
+                                                    </Border>
+                                                    <Border StrokeShape="RoundRectangle 6"
+                                                            StrokeThickness="0"
+                                                            BackgroundColor="{Binding BadgeTendanceBg}"
+                                                            Padding="7,2">
+                                                        <Label Text="{Binding BadgeTendanceTexte}" TextColor="{Binding BadgeTendanceFg}" FontSize="10" FontAttributes="Bold" />
+                                                    </Border>
+                                                </HorizontalStackLayout>
+                                            </Grid>
+                                            <Label Text="{Binding ResumeCourt}"
+                                                   TextColor="{StaticResource TextSecondary}"
+                                                   FontSize="11" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Border IsVisible="{Binding ShowNoDerives}"
+                                StrokeShape="RoundRectangle 10"
+                                Stroke="#E2E8F0"
+                                BackgroundColor="{StaticResource PageBackground}"
+                                Padding="12,10">
+                            <Label Text="✅ Aucune hausse anormale détectée par rapport à votre moyenne."
+                                   TextColor="{StaticResource TextSecondary}"
+                                   FontSize="12" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+            </Grid>
+
             <!-- Zone principale : 2 colonnes sur Desktop, empilée sur Mobile -->
             <Grid ColumnDefinitions="{OnIdiom Desktop='1.15*, 0.85*', Default='*'}"
                   RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"

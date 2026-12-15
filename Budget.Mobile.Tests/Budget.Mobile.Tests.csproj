@@ -24,8 +24,11 @@
     <Compile Include="..\Budget.Mobile\Models\CategorieItem.cs" Link="Linked\CategorieItem.cs" />
     <Compile Include="..\Budget.Mobile\Models\LigneBudget.cs" Link="Linked\LigneBudget.cs" />
     <Compile Include="..\Budget.Mobile\Models\TransactionRecurrente.cs" Link="Linked\TransactionRecurrente.cs" />
+    <Compile Include="..\Budget.Mobile\Models\RegleExclusionPdf.cs" Link="Linked\RegleExclusionPdf.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\BudgetHistoryHelper.cs" Link="Linked\BudgetHistoryHelper.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\CategoryHelper.cs" Link="Linked\CategoryHelper.cs" />
+    <Compile Include="..\Budget.Mobile\Helpers\ForecastAndAlertHelper.cs" Link="Linked\ForecastAndAlertHelper.cs" />
+    <Compile Include="..\Budget.Mobile\Helpers\PdfExclusionHelper.cs" Link="Linked\PdfExclusionHelper.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\RecurrenceHelper.cs" Link="Linked\RecurrenceHelper.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\SplitHelper.cs" Link="Linked\SplitHelper.cs" />
     <Compile Include="..\Budget.Mobile\Helpers\VersionComparisonHelper.cs" Link="Linked\VersionComparisonHelper.cs" />
