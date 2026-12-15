@@ -4,6 +4,8 @@
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
              xmlns:converters="clr-namespace:Budget.Mobile.Converters"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.AddTransactionPage"
              x:DataType="viewmodels:AddTransactionViewModel"
              Title="Nouvelle Transaction"
@@ -23,11 +25,17 @@
             <ScrollView Grid.Column="0">
                 <VerticalStackLayout Spacing="14">
 
-                    <Button Text="📄 Importer un relevé bancaire PDF"
-                            Command="{Binding ImporterPdfCommand}"
-                            Style="{StaticResource PrimaryButton}"
-                            HeightRequest="48"
-                            FontSize="15" />
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Text="📄 Importer un relevé bancaire PDF"
+                                Command="{Binding ImporterPdfCommand}"
+                                Style="{StaticResource PrimaryButton}"
+                                HeightRequest="48"
+                                FontSize="15" />
+                        <controls:HelpInfoButton Grid.Column="1"
+                                                 HelpTitle="Aide — Nouvelle transaction"
+                                                 HelpText="{x:Static helpers:HelpTexts.AddTransactionGuide}" />
+                    </Grid>
 
                     <Border Style="{StaticResource CardBorder}" Padding="{OnIdiom Desktop=20, Default=14}">
                         <VerticalStackLayout Spacing="14">
@@ -124,7 +132,11 @@
 
                             <Grid ColumnDefinitions="*, Auto">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="1">
-                                    <Label Text="👻 Transaction fantôme" TextColor="{StaticResource GhostDark}" FontAttributes="Bold" FontSize="13" />
+                                    <HorizontalStackLayout Spacing="6">
+                                        <Label Text="👻 Transaction fantôme" TextColor="{StaticResource GhostDark}" FontAttributes="Bold" FontSize="13" VerticalOptions="Center" />
+                                        <controls:HelpInfoButton HelpTitle="Transaction fantôme (👻)"
+                                                                 HelpText="{x:Static helpers:HelpTexts.GhostTransaction}" />
+                                    </HorizontalStackLayout>
                                     <Label Text="Visible dans l'historique mais exclue des statistiques et budgets" TextColor="{StaticResource TextMuted}" FontSize="11" />
                                 </VerticalStackLayout>
                                 <Switch Grid.Column="1" IsToggled="{Binding EstFantome}" OnColor="{StaticResource Ghost}" />
@@ -164,7 +176,11 @@
                 <Grid RowDefinitions="Auto, Auto, *, Auto" RowSpacing="12">
 
                     <VerticalStackLayout Grid.Row="0" Spacing="2">
-                        <Label Text="Lot en attente de validation" Style="{StaticResource SubHeadline}" />
+                        <HorizontalStackLayout Spacing="8">
+                            <Label Text="Lot en attente de validation" Style="{StaticResource SubHeadline}" VerticalOptions="Center" />
+                            <controls:HelpInfoButton HelpTitle="Mode lot (Desktop)"
+                                                     HelpText="{x:Static helpers:HelpTexts.AddBatchLot}" />
+                        </HorizontalStackLayout>
                         <Label Text="{Binding ResumeLotTexte}" Style="{StaticResource KpiLabel}" />
                     </VerticalStackLayout>
 

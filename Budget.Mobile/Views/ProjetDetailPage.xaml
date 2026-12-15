@@ -2,6 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.ProjetDetailPage"
              x:DataType="vm:ProjetDetailViewModel"
              Title="{Binding NomProjet}"
@@ -49,6 +51,9 @@
                                 HeightRequest="36"
                                 Padding="12,0"
                                 CornerRadius="8" />
+                        <controls:HelpInfoButton OnDarkBackground="True"
+                                                 HelpTitle="Aide — Détail du projet"
+                                                 HelpText="{x:Static helpers:HelpTexts.ProjetDetailGuide}" />
                     </HorizontalStackLayout>
                 </Grid>
 

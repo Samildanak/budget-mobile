@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.ProjetsPage"
              x:DataType="vm:ProjetsViewModel"
              Title="Mes Projets"
@@ -16,16 +18,22 @@
             <VerticalStackLayout Spacing="16" MaximumWidthRequest="1150">
 
                 <Border Style="{StaticResource HeaderCardBorder}">
-                    <VerticalStackLayout Spacing="2">
-                        <Label Text="Mes Projets"
-                               TextColor="{StaticResource White}"
-                               FontFamily="OpenSansSemibold"
-                               FontSize="20"
-                               FontAttributes="Bold" />
-                        <Label Text="Suivez le bilan financier dédié de vos voyages, travaux ou événements"
-                               TextColor="{StaticResource PrimaryDark}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="Mes Projets"
+                                   TextColor="{StaticResource White}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="20"
+                                   FontAttributes="Bold" />
+                            <Label Text="Suivez le bilan financier dédié de vos voyages, travaux ou événements"
+                                   TextColor="{StaticResource PrimaryDark}"
+                                   FontSize="12" />
+                        </VerticalStackLayout>
+                        <controls:HelpInfoButton Grid.Column="1"
+                                                 OnDarkBackground="True"
+                                                 HelpTitle="Aide — Mes Projets"
+                                                 HelpText="{x:Static helpers:HelpTexts.ProjetsGuide}" />
+                    </Grid>
                 </Border>
 
                 <!-- Grille fluide de cartes Projets -->

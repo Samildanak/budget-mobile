@@ -2,6 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.ApiKeyPage"
              x:DataType="vm:ApiKeyViewModel"
              Title="Clé API"
@@ -15,16 +17,22 @@
 
             <!-- En-tête -->
             <Border Style="{StaticResource HeaderCardBorder}">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="🔐 Connexion sécurisée"
-                           TextColor="{StaticResource White}"
-                           FontFamily="OpenSansSemibold"
-                           FontSize="20"
-                           FontAttributes="Bold" />
-                    <Label Text="Saisissez votre clé API personnelle. Elle est vérifiée auprès du serveur puis stockée de façon chiffrée sur cet appareil."
-                           TextColor="{StaticResource PrimaryDark}"
-                           FontSize="12" />
-                </VerticalStackLayout>
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="6">
+                        <Label Text="🔐 Connexion sécurisée"
+                               TextColor="{StaticResource White}"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="20"
+                               FontAttributes="Bold" />
+                        <Label Text="Saisissez votre clé API personnelle. Elle est vérifiée auprès du serveur puis stockée de façon chiffrée sur cet appareil."
+                               TextColor="{StaticResource PrimaryDark}"
+                               FontSize="12" />
+                    </VerticalStackLayout>
+                    <controls:HelpInfoButton Grid.Column="1"
+                                             OnDarkBackground="True"
+                                             HelpTitle="Aide — Clé API"
+                                             HelpText="{x:Static helpers:HelpTexts.ApiKeyGuide}" />
+                </Grid>
             </Border>
 
             <!-- Statut clé déjà enregistrée -->

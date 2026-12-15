@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.CalendarPage"
              x:DataType="viewmodels:CalendarViewModel"
              Title="Bilan Annuel"
@@ -49,13 +51,18 @@
                             Padding="0" />
 
                     <VerticalStackLayout Grid.Column="1" HorizontalOptions="Center" VerticalOptions="Center">
-                        <Label Text="{Binding AnneeSelectionnee}"
-                               TextColor="{StaticResource White}"
-                               FontFamily="OpenSansSemibold"
-                               FontSize="24"
-                               FontAttributes="Bold"
-                               HorizontalOptions="Center" />
-                        <Label Text="Cliquez un mois pour voir ses transactions dans l'Historique"
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                            <Label Text="{Binding AnneeSelectionnee}"
+                                   TextColor="{StaticResource White}"
+                                   FontFamily="OpenSansSemibold"
+                                   FontSize="24"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center" />
+                            <controls:HelpInfoButton OnDarkBackground="True"
+                                                     HelpTitle="Aide — Bilan Annuel"
+                                                     HelpText="{x:Static helpers:HelpTexts.CalendarGuide}" />
+                        </HorizontalStackLayout>
+                        <Label Text="Touchez un mois pour voir ses transactions dans l'Historique"
                                TextColor="{StaticResource PrimaryDark}"
                                FontSize="11"
                                HorizontalOptions="Center" />

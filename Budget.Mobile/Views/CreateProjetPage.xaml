@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.CreateProjetPage"
              x:DataType="vm:CreateProjetViewModel"
              Title="{Binding TitrePage}"
@@ -18,10 +20,15 @@
                       ColumnSpacing="14"
                       RowSpacing="12">
                     <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
-                        <Label Text="NOM DU PROJET"
-                               FontSize="11"
-                               FontAttributes="Bold"
-                               TextColor="{StaticResource TextSecondary}" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="NOM DU PROJET"
+                                   FontSize="11"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource TextSecondary}"
+                                   VerticalOptions="Center" />
+                            <controls:HelpInfoButton HelpTitle="Aide — Créer / Modifier un projet"
+                                                     HelpText="{x:Static helpers:HelpTexts.CreateProjetGuide}" />
+                        </HorizontalStackLayout>
                         <Border Style="{StaticResource InputContainerBorder}">
                             <Entry Text="{Binding Nom, Mode=TwoWay}"
                                    Placeholder="Ex: Rénovation Cuisine, Voyage Japon..."

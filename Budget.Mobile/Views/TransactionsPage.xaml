@@ -4,6 +4,8 @@
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
              xmlns:converters="clr-namespace:Budget.Mobile.Converters"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.TransactionsPage"
              x:DataType="viewmodels:TransactionsViewModel"
              Title="Historique"
@@ -74,13 +76,18 @@
                             </Grid>
                         </Border>
 
-                        <Button Grid.Row="{OnIdiom Desktop=0, Default=1}"
-                                Grid.Column="{OnIdiom Desktop=2, Default=1}"
-                                Text="Réinitialiser"
-                                Command="{Binding ResetFiltresCommand}"
-                                Style="{StaticResource SecondaryButton}"
-                                HeightRequest="42"
-                                Padding="12,0" />
+                        <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                               Grid.Column="{OnIdiom Desktop=2, Default=1}"
+                                               Spacing="6"
+                                               VerticalOptions="Center">
+                            <Button Text="Réinitialiser"
+                                    Command="{Binding ResetFiltresCommand}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HeightRequest="42"
+                                    Padding="12,0" />
+                            <controls:HelpInfoButton HelpTitle="Aide — Historique"
+                                                     HelpText="{x:Static helpers:HelpTexts.HistoryGuide}" />
+                        </HorizontalStackLayout>
                     </Grid>
 
                     <!-- Ligne 2 : Périodes rapides + Cases Revenus/Dépenses/Fantômes -->

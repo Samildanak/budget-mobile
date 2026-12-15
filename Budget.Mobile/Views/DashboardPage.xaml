@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              xmlns:micro="clr-namespace:Microcharts.Maui;assembly=Microcharts.Maui"
              x:DataType="viewmodels:DashboardViewModel"
              x:Class="Budget.Mobile.Views.DashboardPage"
@@ -131,6 +133,9 @@
                                     HeightRequest="36"
                                     Padding="14,0"
                                     CornerRadius="8" />
+                            <controls:HelpInfoButton OnDarkBackground="True"
+                                                     HelpTitle="Aide — Tableau de bord"
+                                                     HelpText="{x:Static helpers:HelpTexts.DashboardGuide}" />
                         </HorizontalStackLayout>
                     </FlexLayout>
 
@@ -144,7 +149,12 @@
                                              Grid.Column="0"
                                              Grid.ColumnSpan="{OnIdiom Desktop=1, Default=2}"
                                              Spacing="2">
-                            <Label Text="Solde du mois" TextColor="{StaticResource PrimaryDark}" FontSize="12" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="Solde du mois" TextColor="{StaticResource PrimaryDark}" FontSize="12" VerticalOptions="Center" />
+                                <controls:HelpInfoButton OnDarkBackground="True"
+                                                         HelpTitle="Solde du mois"
+                                                         HelpText="{x:Static helpers:HelpTexts.DashboardSolde}" />
+                            </HorizontalStackLayout>
                             <Label Text="{Binding Solde, StringFormat='{0:C}'}"
                                    TextColor="{Binding SoldeCouleur}"
                                    FontFamily="OpenSansSemibold"

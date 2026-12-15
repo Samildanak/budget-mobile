@@ -2,6 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:DataType="viewmodels:BudgetViewModel"
              x:Class="Budget.Mobile.Views.BudgetPage"
              Title="Suivi Budget"
@@ -55,18 +57,23 @@
                                FontSize="12" />
                     </VerticalStackLayout>
 
-                    <Button Grid.Row="{OnIdiom Desktop=0, Default=1}"
-                            Grid.Column="{OnIdiom Desktop=1, Default=0}"
-                            Text="Définir le Budget"
-                            Command="{Binding AllerVersEditionCommand}"
-                            BackgroundColor="{StaticResource PrimaryLight}"
-                            TextColor="{StaticResource White}"
-                            FontSize="12"
-                            HeightRequest="36"
-                            Padding="14,0"
-                            CornerRadius="8"
-                            HorizontalOptions="{OnIdiom Desktop=End, Default=Start}"
-                            VerticalOptions="Center" />
+                    <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                                           Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                                           HorizontalOptions="{OnIdiom Desktop=End, Default=Start}"
+                                           VerticalOptions="Center"
+                                           Spacing="8">
+                        <Button Text="Définir le Budget"
+                                Command="{Binding AllerVersEditionCommand}"
+                                BackgroundColor="{StaticResource PrimaryLight}"
+                                TextColor="{StaticResource White}"
+                                FontSize="12"
+                                HeightRequest="36"
+                                Padding="14,0"
+                                CornerRadius="8" />
+                        <controls:HelpInfoButton OnDarkBackground="True"
+                                                 HelpTitle="Aide — Suivi Budget"
+                                                 HelpText="{x:Static helpers:HelpTexts.BudgetGuide}" />
+                    </HorizontalStackLayout>
                 </Grid>
 
                 <BoxView IsVisible="{Binding HasLignes}" HeightRequest="1" Color="{StaticResource PrimaryLight}" />
@@ -85,7 +92,12 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="2">
-                        <Label Text="Disponible (avec report)" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                        <HorizontalStackLayout Spacing="5">
+                            <Label Text="Disponible (avec report)" TextColor="{StaticResource PrimaryDark}" FontSize="11" VerticalOptions="Center" />
+                            <controls:HelpInfoButton OnDarkBackground="True"
+                                                     HelpTitle="Report symétrique &amp; Disponible"
+                                                     HelpText="{x:Static helpers:HelpTexts.BudgetDisponible}" />
+                        </HorizontalStackLayout>
                         <Label Text="{Binding TotalDisponibleMois, StringFormat='{0:C0}'}"
                                TextColor="{StaticResource PrimarySoft}"
                                FontSize="18"

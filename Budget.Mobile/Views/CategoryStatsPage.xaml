@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.CategoryStatsPage"
              x:DataType="viewmodels:CategoryStatsViewModel"
              Title="Statistiques"
@@ -62,10 +64,10 @@
                                     Padding="0" />
                         </HorizontalStackLayout>
 
-                        <!-- Sélecteur de sous-vue -->
+                        <!-- Sélecteur de sous-vue + Aide -->
                         <Grid Grid.Row="{OnIdiom Desktop=0, Default=1}"
                               Grid.Column="{OnIdiom Desktop=1, Default=0}"
-                              ColumnDefinitions="*, *"
+                              ColumnDefinitions="*, *, Auto"
                               ColumnSpacing="8"
                               VerticalOptions="Center">
                             <Button Grid.Column="0"
@@ -87,6 +89,11 @@
                                     FontAttributes="Bold"
                                     HeightRequest="40"
                                     CornerRadius="10" />
+
+                            <controls:HelpInfoButton Grid.Column="2"
+                                                     OnDarkBackground="True"
+                                                     HelpTitle="Aide — Statistiques"
+                                                     HelpText="{x:Static helpers:HelpTexts.StatsGuide}" />
                         </Grid>
 
                     </Grid>
@@ -321,10 +328,15 @@
 
                         <Grid ColumnDefinitions="*, Auto">
                             <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                <Label Text="👻 Transactions fantômes (exclues du chiffrage)"
-                                       TextColor="#6C3483"
-                                       FontSize="15"
-                                       FontAttributes="Bold" />
+                                <HorizontalStackLayout Spacing="6">
+                                    <Label Text="👻 Transactions fantômes (exclues du chiffrage)"
+                                           TextColor="#6C3483"
+                                           FontSize="15"
+                                           FontAttributes="Bold"
+                                           VerticalOptions="Center" />
+                                    <controls:HelpInfoButton HelpTitle="Transactions fantômes (👻)"
+                                                             HelpText="{x:Static helpers:HelpTexts.GhostTransaction}" />
+                                </HorizontalStackLayout>
                                 <Label Text="Vous pouvez marquer une transaction comme fantôme depuis l'Historique, Ajouter ou l'Import PDF."
                                        TextColor="#7F8C8D"
                                        FontSize="11" />

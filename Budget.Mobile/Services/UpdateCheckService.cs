@@ -107,7 +107,7 @@ public sealed class UpdateCheckService
 
             string fileName = DeviceInfo.Platform == DevicePlatform.Android
                 ? (!string.IsNullOrWhiteSpace(remote.ApkFile) ? remote.ApkFile : "BudgetApp.apk")
-                : (!string.IsNullOrWhiteSpace(remote.InstallerFile) ? remote.InstallerFile : "BudgetApp.appinstaller");
+                : (!string.IsNullOrWhiteSpace(remote.MsixFile) ? remote.MsixFile : "BudgetApp.msix");
 
             string downloadUrl = new Uri(new Uri(UpdateServerBaseUrl), fileName).ToString();
 
@@ -135,19 +135,42 @@ public sealed class UpdateCheckService
         {
             if (DeviceInfo.Platform == DevicePlatform.WinUI)
             {
-                // Ouvre directement le programme d'installation natif Windows App Installer
-                var appInstallerUri = $"ms-appinstaller:?source={updateInfo.DownloadUrl}";
+                // Le protocole ms-appinstaller: est désactivé par Microsoft sur Windows.
+                // On télécharge donc directement le .msix en local puis on l'ouvre via WinRT LaunchFileAsync.
                 try
                 {
-                    if (await Launcher.Default.OpenAsync(appInstallerUri))
+                    using var downloadClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+                    long cacheBuster = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                    var msixUrl = $"{updateInfo.DownloadUrl}?t={cacheBuster}";
+
+                    var localDir = Path.Combine(FileSystem.CacheDirectory, "updates");
+                    Directory.CreateDirectory(localDir);
+                    var localMsixPath = Path.Combine(localDir, "BudgetApp.msix");
+
+                    using (var response = await downloadClient.GetAsync(msixUrl, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        response.EnsureSuccessStatusCode();
+                        await using var remoteStream = await response.Content.ReadAsStreamAsync();
+                        await using var fileStream = File.Create(localMsixPath);
+                        await remoteStream.CopyToAsync(fileStream);
+                    }
+
+                    bool launched = await Launcher.Default.OpenAsync(new OpenFileRequest
+                    {
+                        Title = "Mise à jour Budget Tracker",
+                        File = new ReadOnlyFile(localMsixPath)
+                    });
+
+                    if (launched)
                         return true;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Repli vers le navigateur par défaut ci-dessous
+                    System.Diagnostics.Debug.WriteLine($"Téléchargement/ouverture MSIX local échoué ({ex.Message}), repli navigateur...");
                 }
             }
 
+            // Android (BudgetApp.apk) ou repli navigateur Windows (téléchargement direct BudgetApp.msix)
             return await Launcher.Default.OpenAsync(updateInfo.DownloadUrl);
         }
         catch (Exception ex)
@@ -179,5 +202,8 @@ public sealed class UpdateCheckService
 
         [JsonPropertyName("installerFile")]
         public string? InstallerFile { get; set; }
+
+        [JsonPropertyName("msixFile")]
+        public string? MsixFile { get; set; }
     }
 }

@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:models="clr-namespace:Budget.Mobile.Models"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.EditBudgetPage"
              x:DataType="viewmodels:EditBudgetViewModel"
              Title="Définition du Budget"
@@ -19,7 +21,11 @@
                       ColumnSpacing="12"
                       RowSpacing="8">
                     <VerticalStackLayout Grid.Row="0" Grid.Column="0" VerticalOptions="Center" Spacing="2">
-                        <Label Text="Appliquer les modifications à partir de :" FontAttributes="Bold" FontSize="14" TextColor="#2C3E50"/>
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="Appliquer les modifications à partir de :" FontAttributes="Bold" FontSize="14" TextColor="#2C3E50" VerticalOptions="Center" />
+                            <controls:HelpInfoButton HelpTitle="Budget à date d'effet"
+                                                     HelpText="{x:Static helpers:HelpTexts.EditBudgetDateEffet}" />
+                        </HorizontalStackLayout>
                         <Label Text="Les mois précédents conservent leur ancien plafond." TextColor="Gray" FontSize="11"/>
                     </VerticalStackLayout>
 
@@ -76,6 +82,8 @@
                                            VerticalOptions="Center">
                         <Label Text="Aide (Moyenne/mois)" VerticalOptions="Center" FontSize="12"/>
                         <Switch IsToggled="{Binding AfficherMoyennes}"/>
+                        <controls:HelpInfoButton HelpTitle="Aide — Définition du Budget"
+                                                 HelpText="{x:Static helpers:HelpTexts.EditBudgetGuide}" />
                     </HorizontalStackLayout>
                 </Grid>
 

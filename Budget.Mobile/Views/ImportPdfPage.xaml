@@ -2,6 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:importvm="clr-namespace:Budget.Mobile.ViewModels.Import"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.ImportPdfPage"
              x:DataType="importvm:ImportPdfViewModel"
              Title="Importer un relevé PDF"
@@ -59,9 +61,13 @@
                                 TextColor="White"
                                 FontSize="12"
                                 Padding="10,4"
-                                Margin="0,0,0,4"
+                                Margin="0,0,6,4"
                                 HeightRequest="34"
                                 CornerRadius="8" />
+                        <controls:HelpInfoButton OnDarkBackground="True"
+                                                 Margin="0,0,0,4"
+                                                 HelpTitle="Aide — Import relevé PDF"
+                                                 HelpText="{x:Static helpers:HelpTexts.ImportPdfGuide}" />
                     </FlexLayout>
                 </FlexLayout>
 

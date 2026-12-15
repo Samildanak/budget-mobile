@@ -114,6 +114,7 @@ jobs:
           $versionObj = [ordered]@{
               version       = $pkgVersion
               versionCode   = [int]"${{ github.run_number }}"
+              msixFile      = "BudgetApp.msix"
               installerFile = "BudgetApp.appinstaller"
               builtAtUtc    = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
           }

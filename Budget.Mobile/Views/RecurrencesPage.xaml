@@ -2,6 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.RecurrencesPage"
              x:DataType="vm:RecurrencesViewModel"
              Title="Charges fixes"
@@ -72,15 +74,19 @@
                                         Padding="0" />
                             </HorizontalStackLayout>
 
-                            <Button Text="+ Nouvelle récurrence"
-                                    Command="{Binding OuvrirCreationCommand}"
-                                    BackgroundColor="{StaticResource SuccessDark}"
-                                    TextColor="{StaticResource White}"
-                                    FontSize="12"
-                                    HeightRequest="36"
-                                    Padding="14,0"
-                                    Margin="0,0,0,6"
-                                    CornerRadius="8" />
+                            <HorizontalStackLayout Spacing="8" VerticalOptions="Center" Margin="0,0,0,6">
+                                <Button Text="+ Nouvelle récurrence"
+                                        Command="{Binding OuvrirCreationCommand}"
+                                        BackgroundColor="{StaticResource SuccessDark}"
+                                        TextColor="{StaticResource White}"
+                                        FontSize="12"
+                                        HeightRequest="36"
+                                        Padding="14,0"
+                                        CornerRadius="8" />
+                                <controls:HelpInfoButton OnDarkBackground="True"
+                                                         HelpTitle="Aide — Charges fixes &amp; récurrences"
+                                                         HelpText="{x:Static helpers:HelpTexts.RecurrencesGuide}" />
+                            </HorizontalStackLayout>
                         </FlexLayout>
 
                         <BoxView HeightRequest="1" Color="{StaticResource PrimaryLight}" />
@@ -110,7 +116,12 @@
                             <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
                                                  Grid.Column="{OnIdiom Desktop=2, Default=0}"
                                                  Spacing="2">
-                                <Label Text="Charges lissées / mois" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                                <HorizontalStackLayout Spacing="5">
+                                    <Label Text="Charges lissées / mois" TextColor="{StaticResource PrimaryDark}" FontSize="11" VerticalOptions="Center" />
+                                    <controls:HelpInfoButton OnDarkBackground="True"
+                                                             HelpTitle="Charges lissées / mois"
+                                                             HelpText="{x:Static helpers:HelpTexts.RecurrencesLissees}" />
+                                </HorizontalStackLayout>
                                 <Label Text="{Binding TotalChargesLissees, StringFormat='{0:C0} / mois'}"
                                        TextColor="{StaticResource PrimarySoft}"
                                        FontSize="18"
@@ -120,7 +131,12 @@
                             <VerticalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=1}"
                                                  Grid.Column="{OnIdiom Desktop=3, Default=1}"
                                                  Spacing="2">
-                                <Label Text="Reste à vivre fixe" TextColor="{StaticResource PrimaryDark}" FontSize="11" />
+                                <HorizontalStackLayout Spacing="5">
+                                    <Label Text="Reste à vivre fixe" TextColor="{StaticResource PrimaryDark}" FontSize="11" VerticalOptions="Center" />
+                                    <controls:HelpInfoButton OnDarkBackground="True"
+                                                             HelpTitle="Reste à vivre fixe"
+                                                             HelpText="{x:Static helpers:HelpTexts.RecurrencesResteAVivre}" />
+                                </HorizontalStackLayout>
                                 <Label Text="{Binding ResteAVivreFixe, StringFormat='{0:C0}'}"
                                        TextColor="{Binding ResteAVivreCouleur}"
                                        FontSize="18"
