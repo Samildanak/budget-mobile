@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Budget.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:Budget.Mobile.Controls"
+             xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
+             x:Class="Budget.Mobile.Views.CategoriesPage"
+             x:DataType="vm:CategoriesViewModel"
+             Title="Catégories"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <Grid RowDefinitions="Auto, Auto, Auto, *" Padding="{OnIdiom Desktop=18, Default=10}" RowSpacing="12" MaximumWidthRequest="1000">
+
+        <!-- En-tête + création rapide -->
+        <Border Grid.Row="0" Style="{StaticResource HeaderCardBorder}">
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="Mes Catégories"
+                               TextColor="{StaticResource White}"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="20"
+                               FontAttributes="Bold" />
+                        <Label Text="Créez, renommez ou archivez vos catégories à la volée"
+                               TextColor="{StaticResource PrimaryDark}"
+                               FontSize="12" />
+                    </VerticalStackLayout>
+                    <controls:HelpInfoButton Grid.Column="1"
+                                             OnDarkBackground="True"
+                                             HelpTitle="Aide — Catégories dynamiques"
+                                             HelpText="{x:Static helpers:HelpTexts.CategoriesGuide}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                    <Border Grid.Column="0"
+                            BackgroundColor="{StaticResource Surface}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="10,2">
+                        <Entry Text="{Binding NouveauNom, Mode=TwoWay}"
+                               Placeholder="Nouvelle catégorie (ex: Voyage Japon 2027)..."
+                               ReturnType="Done"
+                               ReturnCommand="{Binding AjouterCategorieCommand}" />
+                    </Border>
+                    <Button Grid.Column="1"
+                            Text="+ Créer"
+                            Command="{Binding AjouterCategorieCommand}"
+                            BackgroundColor="{StaticResource SuccessDark}"
+                            TextColor="White"
+                            FontSize="13"
+                            HeightRequest="42"
+                            Padding="16,0"
+                            CornerRadius="10" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Erreur éventuelle -->
+        <Border Grid.Row="1" IsVisible="{Binding HasErreur}" Style="{StaticResource ErrorBannerBorder}">
+            <Label Text="{Binding MessageErreur}"
+                   TextColor="{StaticResource DangerDark}"
+                   FontAttributes="Bold"
+                   FontSize="13" />
+        </Border>
+
+        <!-- Filtres & recherche -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12,10">
+            <Grid ColumnDefinitions="{OnIdiom Desktop='Auto, *', Default='*'}"
+                  RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto'}"
+                  ColumnSpacing="12"
+                  RowSpacing="8">
+                <FlexLayout Grid.Row="0" Grid.Column="0" Direction="Row" Wrap="Wrap" AlignItems="Center">
+                    <Button Text="{Binding FiltreActivesLabel}" Command="{Binding FiltrerActivesCommand}" BackgroundColor="{Binding FiltreActivesBg}" TextColor="{Binding FiltreActivesFg}" FontSize="12" HeightRequest="34" Padding="12,0" Margin="0,0,6,4" CornerRadius="8" />
+                    <Button Text="{Binding FiltreArchiveesLabel}" Command="{Binding FiltrerArchiveesCommand}" BackgroundColor="{Binding FiltreArchiveesBg}" TextColor="{Binding FiltreArchiveesFg}" FontSize="12" HeightRequest="34" Padding="12,0" Margin="0,0,6,4" CornerRadius="8" />
+                    <Button Text="{Binding FiltreToutesLabel}" Command="{Binding FiltrerToutesCommand}" BackgroundColor="{Binding FiltreToutesBg}" TextColor="{Binding FiltreToutesFg}" FontSize="12" HeightRequest="34" Padding="12,0" Margin="0,0,0,4" CornerRadius="8" />
+                </FlexLayout>
+
+                <Border Grid.Row="{OnIdiom Desktop=0, Default=1}"
+                        Grid.Column="{OnIdiom Desktop=1, Default=0}"
+                        Style="{StaticResource InputContainerBorder}">
+                    <Entry Text="{Binding TexteRecherche, Mode=TwoWay}"
+                           Placeholder="🔍 Filtrer les catégories..." />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Liste des catégories -->
+        <Grid Grid.Row="3">
+            <CollectionView ItemsSource="{Binding CategoriesAffichees}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CategorieRow">
+                        <Border Margin="0,4"
+                                Padding="14,10"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{StaticResource BorderColor}"
+                                BackgroundColor="{StaticResource Surface}"
+                                Opacity="{Binding Opacite}">
+                            <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                                <HorizontalStackLayout Grid.Column="0" Spacing="8" VerticalOptions="Center">
+                                    <Label Text="{Binding Nom}"
+                                           TextColor="{StaticResource TextPrimary}"
+                                           FontAttributes="Bold"
+                                           FontSize="14"
+                                           VerticalOptions="Center"
+                                           LineBreakMode="TailTruncation" />
+                                    <Border IsVisible="{Binding EstArchivee}"
+                                            StrokeShape="RoundRectangle 6"
+                                            StrokeThickness="0"
+                                            BackgroundColor="{StaticResource SurfaceSubtle}"
+                                            Padding="6,2"
+                                            VerticalOptions="Center">
+                                        <Label Text="Archivée" FontSize="10" TextColor="{StaticResource TextMuted}" FontAttributes="Bold" />
+                                    </Border>
+                                </HorizontalStackLayout>
+
+                                <Button Grid.Column="1"
+                                        Text="✏️"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:CategoriesViewModel}}, Path=RenommerCategorieCommand}"
+                                        CommandParameter="{Binding .}"
+                                        BackgroundColor="{StaticResource SurfaceSubtle}"
+                                        TextColor="{StaticResource TextPrimary}"
+                                        WidthRequest="36"
+                                        HeightRequest="34"
+                                        Padding="0"
+                                        CornerRadius="8"
+                                        VerticalOptions="Center" />
+
+                                <Button Grid.Column="2"
+                                        Text="{Binding BoutonArchiveTexte}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:CategoriesViewModel}}, Path=BasculerArchiveCommand}"
+                                        CommandParameter="{Binding .}"
+                                        BackgroundColor="{Binding BoutonArchiveBg}"
+                                        TextColor="{Binding BoutonArchiveFg}"
+                                        FontSize="12"
+                                        HeightRequest="34"
+                                        Padding="10,0"
+                                        CornerRadius="8"
+                                        VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <VerticalStackLayout IsVisible="{Binding ShowEmptyState}"
+                                 VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="6">
+                <Label Text="🏷️" FontSize="34" HorizontalTextAlignment="Center" />
+                <Label Text="Aucune catégorie dans cette vue"
+                       TextColor="{StaticResource TextSecondary}"
+                       FontAttributes="Bold"
+                       FontSize="14" />
+            </VerticalStackLayout>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{StaticResource Primary}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+        </Grid>
+
+    </Grid>
+</ContentPage>

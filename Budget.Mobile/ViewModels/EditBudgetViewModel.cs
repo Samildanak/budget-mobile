@@ -69,9 +69,10 @@ namespace Budget.Mobile.ViewModels
 
             try
             {
+                var catTask = _service.GetCategoriesAsync();
                 var histTask = _service.GetBudgetHistoriqueAsync();
                 var defTask = _service.GetBudgetDefinitionAsync(DateEffetSelectionnee.Year, DateEffetSelectionnee.Month);
-                await Task.WhenAll(histTask, defTask);
+                await Task.WhenAll(catTask, histTask, defTask);
 
                 _historiqueObjectifs = histTask.Result;
                 _moyennesParCategorie = defTask.Result
@@ -98,9 +99,21 @@ namespace Budget.Mobile.ViewModels
             int annee = DateEffetSelectionnee.Year;
             int mois = DateEffetSelectionnee.Month;
 
-            var toutesLesCategories = Enum.GetValues(typeof(TypeCategorie))
-                .Cast<TypeCategorie>()
+            var categoriesSet = CategoryHelper.GetActiveCategories()
                 .Where(c => c != TypeCategorie.Salaire)
+                .ToHashSet();
+
+            // Inclure aussi toute catégorie archivée qui aurait encore un plafond actif ce mois-là
+            foreach (var h in _historiqueObjectifs.Select(x => x.Categorie).Distinct())
+            {
+                if (h != TypeCategorie.Salaire &&
+                    BudgetHistoryHelper.GetBudgetPourMois(_historiqueObjectifs, h, annee, mois) > 0m)
+                {
+                    categoriesSet.Add(h);
+                }
+            }
+
+            var toutesLesCategories = categoriesSet
                 .OrderBy(c => CategoryHelper.GetNomAffichage(c), StringComparer.CurrentCultureIgnoreCase);
 
             foreach (var cat in toutesLesCategories)

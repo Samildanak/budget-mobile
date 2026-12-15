@@ -81,6 +81,10 @@ namespace Budget.Mobile
             builder.Services.AddTransient<ProjetDetailViewModel>();
             builder.Services.AddTransient<ProjetDetailPage>();
 
+            // 8. Catégories dynamiques
+            builder.Services.AddTransient<CategoriesViewModel>();
+            builder.Services.AddTransient<CategoriesPage>();
+
             return builder.Build();
         }
     }

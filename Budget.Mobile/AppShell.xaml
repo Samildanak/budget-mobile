@@ -59,6 +59,10 @@
         <ShellContent Title="Mes Projets" Route="ProjetsPage" ContentTemplate="{DataTemplate views:ProjetsPage}" />
     </FlyoutItem>
 
+    <FlyoutItem Title="Catégories" Icon="nav_categories.png">
+        <ShellContent Title="Catégories" Route="CategoriesPage" ContentTemplate="{DataTemplate views:CategoriesPage}" />
+    </FlyoutItem>
+
     <FlyoutItem Title="Clé API" Icon="nav_key.png">
         <ShellContent Title="Clé API" Route="ApiKeyPage" ContentTemplate="{DataTemplate views:ApiKeyPage}" />
     </FlyoutItem>

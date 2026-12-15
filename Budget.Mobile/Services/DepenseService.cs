@@ -1,4 +1,5 @@
-﻿using Budget.Mobile.Models;
+﻿using Budget.Mobile.Helpers;
+using Budget.Mobile.Models;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -426,6 +427,106 @@ namespace Budget.Mobile.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Erreur DeleteRecurrenceAsync : {ex.Message}");
+                return false;
+            }
+        }
+
+        // --- CATÉGORIES DYNAMIQUES & FRACTIONNEMENT (SPLIT) ---
+
+        public async Task<List<CategorieItem>> GetCategoriesAsync()
+        {
+            try
+            {
+                var list = await _httpClient.GetFromJsonAsync<List<CategorieItem>>("api/categories");
+                if (list != null && list.Count > 0)
+                {
+                    CategoryHelper.UpdateFromServer(list);
+                    return list;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur GetCategoriesAsync : {ex.Message}");
+            }
+
+            return CategoryHelper.GetAllItems(includeArchived: true).ToList();
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> CreateCategorieAsync(string nom)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("api/categories", new SaveCategorieDto { Nom = nom.Trim() });
+                if (response.IsSuccessStatusCode)
+                {
+                    await GetCategoriesAsync();
+                    return (true, null);
+                }
+
+                string msg = response.StatusCode == HttpStatusCode.Conflict
+                    ? "Une catégorie portant ce nom existe déjà."
+                    : "Impossible de créer cette catégorie.";
+                return (false, msg);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur CreateCategorieAsync : {ex.Message}");
+                return (false, "Impossible de joindre le serveur.");
+            }
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> RenameCategorieAsync(int id, string nom)
+        {
+            try
+            {
+                var response = await _httpClient.PutAsJsonAsync($"api/categories/{id}", new SaveCategorieDto { Nom = nom.Trim() });
+                if (response.IsSuccessStatusCode)
+                {
+                    await GetCategoriesAsync();
+                    return (true, null);
+                }
+
+                string msg = response.StatusCode == HttpStatusCode.Conflict
+                    ? "Une autre catégorie porte déjà ce nom."
+                    : "Impossible de renommer cette catégorie.";
+                return (false, msg);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur RenameCategorieAsync : {ex.Message}");
+                return (false, "Impossible de joindre le serveur.");
+            }
+        }
+
+        public async Task<bool> SetCategorieArchivedAsync(int id, bool estArchivee)
+        {
+            try
+            {
+                var response = await _httpClient.PatchAsJsonAsync($"api/categories/{id}/archive", estArchivee);
+                if (response.IsSuccessStatusCode)
+                {
+                    await GetCategoriesAsync();
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur SetCategorieArchivedAsync : {ex.Message}");
+            }
+            return false;
+        }
+
+        public async Task<bool> SplitDepenseAsync(int depenseId, IReadOnlyList<SplitDepensePartDto> parts)
+        {
+            try
+            {
+                var payload = new SplitDepenseRequestDto { Parts = parts.ToList() };
+                var response = await _httpClient.PostAsJsonAsync($"api/depenses/{depenseId}/split", payload);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur SplitDepenseAsync : {ex.Message}");
                 return false;
             }
         }

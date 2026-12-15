@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:importvm="clr-namespace:Budget.Mobile.ViewModels.Import"
+             xmlns:viewmodels="clr-namespace:Budget.Mobile.ViewModels"
              xmlns:controls="clr-namespace:Budget.Mobile.Controls"
              xmlns:helpers="clr-namespace:Budget.Mobile.Helpers"
              x:Class="Budget.Mobile.Views.ImportPdfPage"
@@ -9,6 +10,7 @@
              Title="Importer un relevé PDF"
              BackgroundColor="{StaticResource PageBackground}">
 
+    <Grid>
     <Grid RowDefinitions="Auto, Auto, Auto, Auto, *, Auto" Padding="{OnIdiom Desktop=14, Default=10}" RowSpacing="8">
 
         <!-- 1. En-tête récapitulatif -->
@@ -224,13 +226,13 @@
                     StrokeThickness="1"
                     BackgroundColor="#EDF2F7"
                     Padding="12,8">
-                <Grid ColumnDefinitions="42, 95, *, 230, 96, 68, 105" ColumnSpacing="8">
+                <Grid ColumnDefinitions="42, 95, *, 230, 96, 98, 105" ColumnSpacing="8">
                     <Label Grid.Column="0" Text="Imp." FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
                     <Label Grid.Column="1" Text="Date" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
                     <Label Grid.Column="2" Text="Description (modifiable)" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
                     <Label Grid.Column="3" Text="Catégorie" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" />
                     <Label Grid.Column="4" Text="Type" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
-                    <Label Grid.Column="5" Text="Fantôme" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
+                    <Label Grid.Column="5" Text="Options" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="Center" />
                     <Label Grid.Column="6" Text="Montant" FontAttributes="Bold" FontSize="12" TextColor="#4A5568" HorizontalTextAlignment="End" />
                 </Grid>
             </Border>
@@ -252,7 +254,7 @@
                                 BackgroundColor="{Binding RowBackgroundColor}"
                                 Opacity="{Binding RowOpacity}">
 
-                            <Grid ColumnDefinitions="{OnIdiom Desktop='42, 95, *, 230, 96, 68, 105', Default='Auto, *, Auto'}"
+                            <Grid ColumnDefinitions="{OnIdiom Desktop='42, 95, *, 230, 96, 98, 105', Default='Auto, *, Auto'}"
                                   RowDefinitions="{OnIdiom Desktop='Auto', Default='Auto, Auto, Auto, Auto'}"
                                   ColumnSpacing="8"
                                   RowSpacing="{OnIdiom Desktop=0, Default=6}">
@@ -345,19 +347,35 @@
                                         Padding="8,0"
                                         VerticalOptions="Center" />
 
-                                <!-- Option Fantôme (exclue des calculs) -->
-                                <Button Grid.Row="{OnIdiom Desktop=0, Default=3}"
-                                        Grid.Column="{OnIdiom Desktop=5, Default=2}"
-                                        Text="{Binding FantomeLabel}"
-                                        Command="{Binding ToggleFantomeCommand}"
-                                        BackgroundColor="{Binding FantomeBackgroundColor}"
-                                        TextColor="{Binding FantomeTextColor}"
-                                        FontSize="12"
-                                        FontAttributes="Bold"
-                                        CornerRadius="8"
-                                        HeightRequest="36"
-                                        Padding="8,0"
-                                        VerticalOptions="Center" />
+                                <!-- Option Fantôme + Bouton Split ✂️ -->
+                                <HorizontalStackLayout Grid.Row="{OnIdiom Desktop=0, Default=3}"
+                                                       Grid.Column="{OnIdiom Desktop=5, Default=2}"
+                                                       Spacing="4"
+                                                       HorizontalOptions="End"
+                                                       VerticalOptions="Center">
+                                    <Button Text="{Binding FantomeLabel}"
+                                            Command="{Binding ToggleFantomeCommand}"
+                                            BackgroundColor="{Binding FantomeBackgroundColor}"
+                                            TextColor="{Binding FantomeTextColor}"
+                                            FontSize="12"
+                                            FontAttributes="Bold"
+                                            CornerRadius="8"
+                                            HeightRequest="36"
+                                            Padding="6,0"
+                                            VerticalOptions="Center" />
+                                    <Button Text="✂️"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type importvm:ImportPdfViewModel}}, Path=OuvrirSplitLigneCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="#EFF6FF"
+                                            TextColor="#1D4ED8"
+                                            FontSize="12"
+                                            CornerRadius="8"
+                                            WidthRequest="32"
+                                            HeightRequest="36"
+                                            Padding="0"
+                                            ToolTipProperties.Text="Fractionner cette ligne en plusieurs catégories"
+                                            VerticalOptions="Center" />
+                                </HorizontalStackLayout>
 
                                 <!-- Montant -->
                                 <Label Grid.Row="0"
@@ -452,6 +470,101 @@
 
             </VerticalStackLayout>
         </Border>
+
+    </Grid>
+
+        <!-- Modale Fractionnement d'une ligne d'import PDF -->
+        <Grid IsVisible="{Binding IsSplitting}" BackgroundColor="#800F172A">
+            <ScrollView VerticalOptions="Center" HorizontalOptions="Fill" Padding="14">
+                <Border Style="{StaticResource CardBorder}"
+                        MaximumWidthRequest="540"
+                        Padding="20"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Center">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="✂️ Fractionner cette ligne PDF" Style="{StaticResource SubHeadline}" />
+                                <Label Text="{Binding SplitSourceTitre}" TextColor="{StaticResource TextSecondary}" FontSize="12" FontAttributes="Bold" />
+                            </VerticalStackLayout>
+                            <controls:HelpInfoButton Grid.Column="1"
+                                                     HelpTitle="Aide — Fractionnement (Split)"
+                                                     HelpText="{x:Static helpers:HelpTexts.SplitGuide}" />
+                        </Grid>
+
+                        <Border BackgroundColor="{StaticResource SurfaceSubtle}"
+                                Stroke="{StaticResource BorderColor}"
+                                StrokeShape="RoundRectangle 10"
+                                Padding="10,8">
+                            <Label Text="{Binding SplitResteTexte}"
+                                   TextColor="{Binding SplitResteCouleur}"
+                                   FontAttributes="Bold"
+                                   FontSize="13"
+                                   HorizontalTextAlignment="Center" />
+                        </Border>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding SplitParts}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodels:SplitPartRow">
+                                    <Border Padding="10"
+                                            StrokeShape="RoundRectangle 10"
+                                            Stroke="{StaticResource BorderColor}"
+                                            BackgroundColor="{StaticResource PageBackground}">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Grid ColumnDefinitions="*, 110, Auto" ColumnSpacing="8">
+                                                <Border Grid.Column="0" Style="{StaticResource InputContainerBorder}" Padding="4,0">
+                                                    <Picker ItemsSource="{Binding CategoriesOptions}"
+                                                            ItemDisplayBinding="{Binding DisplayName}"
+                                                            SelectedItem="{Binding SelectedCategoryOption, Mode=TwoWay}"
+                                                            HorizontalOptions="Fill" />
+                                                </Border>
+                                                <Border Grid.Column="1" Style="{StaticResource InputContainerBorder}" Padding="8,0">
+                                                    <Entry Text="{Binding MontantTexte, Mode=TwoWay}"
+                                                           Keyboard="Numeric"
+                                                           Placeholder="0,00"
+                                                           HorizontalTextAlignment="End" />
+                                                </Border>
+                                                <Button Grid.Column="2"
+                                                        Text="✕"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type importvm:ImportPdfViewModel}}, Path=SupprimerPartSplitCommand}"
+                                                        CommandParameter="{Binding .}"
+                                                        BackgroundColor="{StaticResource DangerBg}"
+                                                        TextColor="{StaticResource DangerDark}"
+                                                        WidthRequest="34"
+                                                        HeightRequest="38"
+                                                        Padding="0"
+                                                        CornerRadius="8" />
+                                            </Grid>
+                                            <Border Style="{StaticResource InputContainerBorder}" Padding="8,0">
+                                                <Entry Text="{Binding Description, Mode=TwoWay}"
+                                                       Placeholder="Sous-description (optionnelle)..."
+                                                       FontSize="12" />
+                                            </Border>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Button Text="+ Ajouter une part"
+                                Command="{Binding AjouterPartSplitCommand}"
+                                Style="{StaticResource SecondaryButton}"
+                                HeightRequest="38" />
+
+                        <Label IsVisible="{Binding HasSplitErreur}"
+                               Text="{Binding SplitErreur}"
+                               TextColor="{StaticResource DangerDark}"
+                               FontSize="12"
+                               FontAttributes="Bold" />
+
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,4,0,0">
+                            <Button Grid.Column="0" Text="Annuler" Command="{Binding FermerSplitCommand}" Style="{StaticResource SecondaryButton}" />
+                            <Button Grid.Column="1" Text="Appliquer le split" Command="{Binding ConfirmerSplitLigneCommand}" IsEnabled="{Binding CanConfirmSplit}" Style="{StaticResource SuccessButton}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+        </Grid>
 
     </Grid>
 </ContentPage>

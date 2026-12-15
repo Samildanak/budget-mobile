@@ -117,4 +117,17 @@ public static class HelpTexts
         "• Collez votre clé API une seule fois puis cliquez « Vérifier et enregistrer ».\n" +
         "• Elle est vérifiée auprès du serveur puis stockée de manière chiffrée sur cet appareil.\n" +
         "• Vous pouvez la mettre à jour ou l'effacer ici à tout moment.";
+
+    public const string CategoriesGuide =
+        "Gérez librement vos catégories sans avoir à modifier ou redéployer l'application :\n\n" +
+        "• Créez de nouvelles catégories (ex. Voyage Japon 2027, Travaux…).\n" +
+        "• Renommez n'importe quelle catégorie : le nouveau nom se met à jour partout.\n" +
+        "• Archivez une ancienne catégorie (ex. Voiture vendue) : elle disparaît des listes de saisie mais reste lisible dans tout votre historique, vos stats et vos projets.\n" +
+        "• Vous pouvez restaurer une catégorie archivée à tout moment.";
+
+    public const string SplitGuide =
+        "Le fractionnement (✂️ Split) découpe un paiement unique en plusieurs catégories (ex. facture Costco de 200 $ = 120 $ Alimentation + 50 $ Chats + 30 $ Maison).\n\n" +
+        "• Ajoutez autant de parts que nécessaire.\n" +
+        "• Le bouton de validation s'active dès que le « Reste à répartir » atteint 0,00 $.\n" +
+        "• Dans l'Historique, l'opération est atomique côté serveur (aucun risque de perte).";
 }

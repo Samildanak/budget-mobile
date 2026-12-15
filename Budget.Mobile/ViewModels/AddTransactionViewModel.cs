@@ -35,10 +35,23 @@ namespace Budget.Mobile.ViewModels
         [ObservableProperty] private CategoryOption? _categorieSelectionneeOption;
         [ObservableProperty] private bool _estRevenu;
         [ObservableProperty] private bool _estFantome;
+        [ObservableProperty] private bool _isSplitMode;
+        [ObservableProperty] private decimal _splitResteARepartir;
 
-        public IReadOnlyList<CategoryOption> CategoriesOptions { get; }
+        public ObservableCollection<CategoryOption> CategoriesOptions { get; } = new();
+        public ObservableCollection<SplitPartRow> SplitParts { get; } = new();
         public ObservableCollection<Depense> DepensesEnAttente { get; } = new();
         public ObservableCollection<Depense> Suggestions { get; } = new();
+
+        public bool IsSingleCategoryMode => !IsSplitMode;
+        public string SplitResteTexte => Math.Abs(SplitResteARepartir) <= 0.01m
+            ? "✅ Répartition équilibrée (0,00 $ restant)"
+            : (SplitResteARepartir > 0m
+                ? $"⏳ Reste à répartir : {SplitResteARepartir:C}"
+                : $"⚠️ Dépassement : {Math.Abs(SplitResteARepartir):C}");
+        public Color SplitResteCouleur => Math.Abs(SplitResteARepartir) <= 0.01m
+            ? Color.FromArgb("#059669")
+            : (SplitResteARepartir > 0m ? Color.FromArgb("#D97706") : Color.FromArgb("#DC2626"));
 
         [ObservableProperty] private bool _aDesSuggestions;
         [ObservableProperty] private int _nombreEnAttente;
@@ -61,17 +74,112 @@ namespace Budget.Mobile.ViewModels
         public AddTransactionViewModel(DepenseService service)
         {
             _service = service;
-
-            CategoriesOptions = Enum.GetValues(typeof(TypeCategorie))
-                .Cast<TypeCategorie>()
-                .Select(c => new CategoryOption(c))
-                .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-
-            _categorieSelectionneeOption = CategoriesOptions.FirstOrDefault(c => c.Value == TypeCategorie.Alimentation)
-                                           ?? CategoriesOptions.FirstOrDefault();
-
+            RafraichirCategoriesOptions();
             _ = InitialiserHistoriqueAsync();
+        }
+
+        private void RafraichirCategoriesOptions()
+        {
+            var previous = CategorieSelectionneeOption?.Value;
+            CategoriesOptions.Clear();
+            foreach (var cat in CategoryHelper.GetActiveCategories())
+                CategoriesOptions.Add(new CategoryOption(cat));
+
+            CategorieSelectionneeOption = CategoriesOptions.FirstOrDefault(c => previous.HasValue && c.Value == previous.Value)
+                                          ?? CategoriesOptions.FirstOrDefault(c => c.Value == TypeCategorie.Alimentation)
+                                          ?? CategoriesOptions.FirstOrDefault();
+        }
+
+        partial void OnMontantTexteChanged(string value)
+        {
+            if (IsSplitMode)
+                RecalculerSplit();
+        }
+
+        partial void OnSplitResteARepartirChanged(decimal value)
+        {
+            OnPropertyChanged(nameof(SplitResteTexte));
+            OnPropertyChanged(nameof(SplitResteCouleur));
+        }
+
+        partial void OnIsSplitModeChanged(bool value)
+        {
+            OnPropertyChanged(nameof(IsSingleCategoryMode));
+            if (value)
+            {
+                InitialiserSplitParts();
+            }
+            else
+            {
+                SplitParts.Clear();
+            }
+        }
+
+        private void InitialiserSplitParts()
+        {
+            var opts = CategoriesOptions.ToList();
+            SplitParts.Clear();
+
+            SplitHelper.TryParseMontant(MontantTexte, out decimal total);
+            decimal m1 = total > 0m ? Math.Round(total / 2m, 2) : 0m;
+            decimal m2 = total > 0m ? Math.Round(total - m1, 2) : 0m;
+
+            SplitParts.Add(new SplitPartRow(
+                opts,
+                RecalculerSplit,
+                CategorieSelectionneeOption ?? opts.FirstOrDefault(),
+                m1 > 0m ? m1.ToString("0.00", CultureInfo.CurrentCulture) : string.Empty,
+                Description));
+            SplitParts.Add(new SplitPartRow(
+                opts,
+                RecalculerSplit,
+                opts.FirstOrDefault(o => o.Value != CategorieSelectionneeOption?.Value) ?? opts.FirstOrDefault(),
+                m2 > 0m ? m2.ToString("0.00", CultureInfo.CurrentCulture) : string.Empty,
+                Description));
+
+            RecalculerSplit();
+        }
+
+        [RelayCommand]
+        private void AjouterPartSplit()
+        {
+            var opts = CategoriesOptions.ToList();
+            string montantInitial = SplitResteARepartir > 0m
+                ? SplitResteARepartir.ToString("0.00", CultureInfo.CurrentCulture)
+                : string.Empty;
+
+            SplitParts.Add(new SplitPartRow(opts, RecalculerSplit, opts.FirstOrDefault(), montantInitial, Description));
+            RecalculerSplit();
+        }
+
+        [RelayCommand]
+        private void SupprimerPartSplit(SplitPartRow? row)
+        {
+            if (row == null || SplitParts.Count <= 2) return;
+            SplitParts.Remove(row);
+            RecalculerSplit();
+        }
+
+        private void RecalculerSplit()
+        {
+            SplitHelper.TryParseMontant(MontantTexte, out decimal total);
+            var inputs = BuildSplitInputs();
+            var validation = SplitHelper.ValidateSplit(total, inputs);
+            SplitResteARepartir = validation.ResteARepartir;
+        }
+
+        private List<SplitPartInput> BuildSplitInputs()
+        {
+            var list = new List<SplitPartInput>();
+            foreach (var row in SplitParts)
+            {
+                SplitHelper.TryParseMontant(row.MontantTexte, out decimal m);
+                list.Add(new SplitPartInput(
+                    row.SelectedCategoryOption?.Value ?? TypeCategorie.Autres,
+                    m,
+                    row.Description));
+            }
+            return list;
         }
 
         partial void OnEstRevenuChanged(bool value)
@@ -93,7 +201,12 @@ namespace Budget.Mobile.ViewModels
 
         private async Task InitialiserHistoriqueAsync()
         {
-            _historiqueDepenses = await _service.GetDepensesAsync();
+            var catTask = _service.GetCategoriesAsync();
+            var depTask = _service.GetDepensesAsync();
+            await Task.WhenAll(catTask, depTask);
+
+            RafraichirCategoriesOptions();
+            _historiqueDepenses = depTask.Result;
         }
 
         private void MettreAJourSuggestions(string texte)
@@ -169,48 +282,87 @@ namespace Budget.Mobile.ViewModels
         [RelayCommand]
         public async Task Sauvegarder()
         {
-            string montantNormalise = (MontantTexte ?? string.Empty).Trim().Replace(" ", "").Replace(",", ".");
             if (string.IsNullOrWhiteSpace(Description) ||
-                !decimal.TryParse(montantNormalise, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal montant) ||
-                montant <= 0 ||
-                CategorieSelectionneeOption == null)
+                !SplitHelper.TryParseMontant(MontantTexte, out decimal montant) ||
+                montant <= 0)
             {
-                await Shell.Current.DisplayAlert("Champ invalide", "Veuillez saisir une description, un montant supérieur à 0 et une catégorie.", "OK");
+                await Shell.Current.DisplayAlert("Champ invalide", "Veuillez saisir une description et un montant supérieur à 0.", "OK");
                 return;
             }
 
-            var nouvelleDepense = new Depense
+            List<Depense> aEnregistrer;
+
+            if (IsSplitMode)
             {
-                Description = Description.Trim(),
-                Montant = montant,
-                Date_Depense = DateTransaction,
-                Categorie = CategorieSelectionneeOption.Value,
-                Est_Revenu = EstRevenu,
-                Est_Fantome = EstFantome
-            };
+                var inputs = BuildSplitInputs();
+                var validation = SplitHelper.ValidateSplit(montant, inputs);
+                if (!validation.IsValid)
+                {
+                    await Shell.Current.DisplayAlert("Fractionnement invalide", validation.ErrorMessage ?? "Vérifiez les parts saisies.", "OK");
+                    return;
+                }
+
+                var modele = new Depense
+                {
+                    Description = Description.Trim(),
+                    Montant = montant,
+                    Date_Depense = DateTransaction,
+                    Est_Revenu = EstRevenu,
+                    Est_Fantome = EstFantome
+                };
+
+                aEnregistrer = SplitHelper.BuildSplitDepenses(modele, inputs);
+            }
+            else
+            {
+                if (CategorieSelectionneeOption == null)
+                {
+                    await Shell.Current.DisplayAlert("Champ invalide", "Veuillez choisir une catégorie.", "OK");
+                    return;
+                }
+
+                aEnregistrer =
+                [
+                    new Depense
+                    {
+                        Description = Description.Trim(),
+                        Montant = montant,
+                        Date_Depense = DateTransaction,
+                        Categorie = CategorieSelectionneeOption.Value,
+                        Est_Revenu = EstRevenu,
+                        Est_Fantome = EstFantome
+                    }
+                ];
+            }
 
             if (IsDesktop)
             {
-                DepensesEnAttente.Add(nouvelleDepense);
+                foreach (var dep in aEnregistrer)
+                    DepensesEnAttente.Add(dep);
                 MettreAJourResumeLot();
 
                 Description = string.Empty;
                 MontantTexte = string.Empty;
                 EstFantome = false;
+                IsSplitMode = false;
             }
             else
             {
-                bool ok = await _service.AddDepenseAsync(nouvelleDepense);
-                if (!ok)
+                foreach (var dep in aEnregistrer)
                 {
-                    await Shell.Current.DisplayAlert("Erreur", "Impossible d'enregistrer la transaction sur le serveur.", "OK");
-                    return;
+                    bool ok = await _service.AddDepenseAsync(dep);
+                    if (!ok)
+                    {
+                        await Shell.Current.DisplayAlert("Erreur", "Impossible d'enregistrer la transaction sur le serveur.", "OK");
+                        return;
+                    }
+                    _historiqueDepenses.Insert(0, dep);
                 }
 
-                _historiqueDepenses.Insert(0, nouvelleDepense);
                 Description = string.Empty;
                 MontantTexte = string.Empty;
                 EstFantome = false;
+                IsSplitMode = false;
 
                 await Shell.Current.GoToAsync("//DashboardPage");
             }

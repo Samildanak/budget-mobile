@@ -163,13 +163,20 @@ public class CreateProjetViewModel : BindableObject, IQueryAttributable
         }
     }
 
-    private void InitialiserCategories()
+    private void InitialiserCategories(IEnumerable<int>? forceIncludeIds = null)
     {
         CategoriesEntrees.Clear();
         CategoriesSorties.Clear();
 
-        var trie = Enum.GetValues(typeof(TypeCategorie))
-            .Cast<TypeCategorie>()
+        var ids = CategoryHelper.GetActiveCategories().Select(c => (int)c).ToHashSet();
+        if (forceIncludeIds != null)
+        {
+            foreach (int id in forceIncludeIds)
+                ids.Add(id);
+        }
+
+        var trie = ids
+            .Select(id => (TypeCategorie)id)
             .OrderBy(c => CategoryHelper.GetNomAffichage(c), StringComparer.CurrentCultureIgnoreCase);
 
         foreach (TypeCategorie cat in trie)

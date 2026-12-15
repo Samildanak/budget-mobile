@@ -66,6 +66,9 @@
 		<MauiXaml Update="Views\CalendarPage.xaml">
 			<Generator>MSBuild:Compile</Generator>
 		</MauiXaml>
+		<MauiXaml Update="Views\CategoriesPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
 		<MauiXaml Update="Views\CategoryStatsPage.xaml">
 			<Generator>MSBuild:Compile</Generator>
 		</MauiXaml>

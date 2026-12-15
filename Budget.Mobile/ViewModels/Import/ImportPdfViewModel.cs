@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
+using Budget.Mobile.Helpers;
 using Budget.Mobile.Models;
 using Budget.Mobile.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,9 +23,29 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
     private readonly DesjardinsPdfParserService _pdfParser;
     private readonly CategoryInferenceService _categoryInference;
 
-    public IReadOnlyList<CategoryOption> AvailableCategories { get; }
+    public IReadOnlyList<CategoryOption> AvailableCategories { get; private set; }
     public ObservableCollection<ImportExpenseItem> Items { get; } = new();
     public ObservableCollection<ImportExpenseItem> DisplayedItems { get; } = new();
+    public ObservableCollection<SplitPartRow> SplitParts { get; } = new();
+
+    // --- Modale Fractionnement d'une ligne PDF ---
+    private ImportExpenseItem? _itemASplit;
+    [ObservableProperty] private bool _isSplitting;
+    [ObservableProperty] private string _splitSourceTitre = string.Empty;
+    [ObservableProperty] private decimal _splitMontantTotal;
+    [ObservableProperty] private decimal _splitResteARepartir;
+    [ObservableProperty] private bool _canConfirmSplit;
+    [ObservableProperty] private string _splitErreur = string.Empty;
+
+    public bool HasSplitErreur => !string.IsNullOrWhiteSpace(SplitErreur);
+    public string SplitResteTexte => Math.Abs(SplitResteARepartir) <= 0.01m
+        ? "✅ Répartition équilibrée (0,00 $ restant)"
+        : (SplitResteARepartir > 0m
+            ? $"⏳ Reste à répartir : {SplitResteARepartir:C}"
+            : $"⚠️ Dépassement : {Math.Abs(SplitResteARepartir):C}");
+    public Color SplitResteCouleur => Math.Abs(SplitResteARepartir) <= 0.01m
+        ? Color.FromArgb("#059669")
+        : (SplitResteARepartir > 0m ? Color.FromArgb("#D97706") : Color.FromArgb("#DC2626"));
 
     [ObservableProperty] private string _fileName = string.Empty;
     [ObservableProperty] private string _formatDetecte = string.Empty;
@@ -80,11 +102,156 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
         _pdfParser = pdfParser;
         _categoryInference = categoryInference;
 
-        AvailableCategories = Enum.GetValues(typeof(TypeCategorie))
-            .Cast<TypeCategorie>()
+        AvailableCategories = CategoryHelper.GetActiveCategories()
             .Select(c => new CategoryOption(c))
-            .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
+
+    partial void OnSplitResteARepartirChanged(decimal value)
+    {
+        OnPropertyChanged(nameof(SplitResteTexte));
+        OnPropertyChanged(nameof(SplitResteCouleur));
+    }
+
+    partial void OnSplitErreurChanged(string value) => OnPropertyChanged(nameof(HasSplitErreur));
+
+    [RelayCommand]
+    private void OuvrirSplitLigne(ImportExpenseItem? item)
+    {
+        if (item == null) return;
+        _itemASplit = item;
+        SplitMontantTotal = item.Montant;
+        SplitSourceTitre = $"{item.AdjustedDescription} • {item.Montant:C}";
+        SplitErreur = string.Empty;
+
+        decimal m1 = Math.Round(item.Montant / 2m, 2);
+        decimal m2 = Math.Round(item.Montant - m1, 2);
+
+        SplitParts.Clear();
+        SplitParts.Add(new SplitPartRow(
+            AvailableCategories,
+            RecalculerSplit,
+            item.SelectedCategoryOption ?? AvailableCategories.FirstOrDefault(),
+            m1.ToString("0.00", CultureInfo.CurrentCulture),
+            item.AdjustedDescription));
+        SplitParts.Add(new SplitPartRow(
+            AvailableCategories,
+            RecalculerSplit,
+            AvailableCategories.FirstOrDefault(o => o.Value != item.SelectedCategoryOption?.Value) ?? AvailableCategories.FirstOrDefault(),
+            m2.ToString("0.00", CultureInfo.CurrentCulture),
+            item.AdjustedDescription));
+
+        RecalculerSplit();
+        IsSplitting = true;
+    }
+
+    [RelayCommand]
+    private void AjouterPartSplit()
+    {
+        if (_itemASplit == null) return;
+        string montantInit = SplitResteARepartir > 0m
+            ? SplitResteARepartir.ToString("0.00", CultureInfo.CurrentCulture)
+            : string.Empty;
+
+        SplitParts.Add(new SplitPartRow(
+            AvailableCategories,
+            RecalculerSplit,
+            AvailableCategories.FirstOrDefault(),
+            montantInit,
+            _itemASplit.AdjustedDescription));
+        RecalculerSplit();
+    }
+
+    [RelayCommand]
+    private void SupprimerPartSplit(SplitPartRow? row)
+    {
+        if (row == null || SplitParts.Count <= 2) return;
+        SplitParts.Remove(row);
+        RecalculerSplit();
+    }
+
+    [RelayCommand]
+    private void FermerSplit()
+    {
+        IsSplitting = false;
+        _itemASplit = null;
+        SplitParts.Clear();
+        SplitErreur = string.Empty;
+    }
+
+    private void RecalculerSplit()
+    {
+        var inputs = BuildSplitInputs();
+        var validation = SplitHelper.ValidateSplit(SplitMontantTotal, inputs);
+        SplitResteARepartir = validation.ResteARepartir;
+        CanConfirmSplit = validation.IsValid;
+    }
+
+    private List<SplitPartInput> BuildSplitInputs()
+    {
+        var list = new List<SplitPartInput>();
+        foreach (var row in SplitParts)
+        {
+            SplitHelper.TryParseMontant(row.MontantTexte, out decimal m);
+            list.Add(new SplitPartInput(
+                row.SelectedCategoryOption?.Value ?? TypeCategorie.Autres,
+                m,
+                row.Description));
+        }
+        return list;
+    }
+
+    [RelayCommand]
+    private void ConfirmerSplitLigne()
+    {
+        if (_itemASplit == null) return;
+        var inputs = BuildSplitInputs();
+        var validation = SplitHelper.ValidateSplit(SplitMontantTotal, inputs);
+        if (!validation.IsValid)
+        {
+            SplitErreur = validation.ErrorMessage ?? "Répartition invalide.";
+            return;
+        }
+
+        int index = Items.IndexOf(_itemASplit);
+        if (index < 0)
+        {
+            FermerSplit();
+            return;
+        }
+
+        var original = _itemASplit;
+        original.PropertyChanged -= OnItemPropertyChanged;
+        Items.RemoveAt(index);
+
+        for (int i = 0; i < inputs.Count; i++)
+        {
+            var part = inputs[i];
+            string desc = string.IsNullOrWhiteSpace(part.Description)
+                ? original.AdjustedDescription
+                : part.Description.Trim();
+
+            var subItem = new ImportExpenseItem
+            {
+                Date = original.Date,
+                OriginalDescription = original.OriginalDescription,
+                AdjustedDescription = desc,
+                Montant = Math.Round(part.Montant, 2),
+                EstRevenu = original.EstRevenu,
+                EstFantome = original.EstFantome,
+                SelectedCategoryOption = AvailableCategories.FirstOrDefault(c => c.Value == part.Categorie),
+                IsSelected = original.IsSelected,
+                IsDuplicate = original.IsDuplicate,
+                DuplicateWarning = original.DuplicateWarning,
+                AvailableCategories = AvailableCategories
+            };
+            subItem.PropertyChanged += OnItemPropertyChanged;
+            Items.Insert(index + i, subItem);
+        }
+
+        FermerSplit();
+        RecalculerResume();
+        AppliquerFiltreAffichage();
     }
 
     partial void OnValidationMessageChanged(string value) => OnPropertyChanged(nameof(HasValidationMessage));
@@ -198,10 +365,15 @@ public partial class ImportPdfViewModel : ObservableObject, IQueryAttributable
 
         try
         {
+            var catTask = _depenseService.GetCategoriesAsync();
             var parseTask = Task.Run(() => _pdfParser.ParseFile(filePath));
             var historyTask = _depenseService.GetDepensesAsync();
 
-            await Task.WhenAll(parseTask, historyTask);
+            await Task.WhenAll(catTask, parseTask, historyTask);
+
+            AvailableCategories = CategoryHelper.GetActiveCategories()
+                .Select(c => new CategoryOption(c))
+                .ToList();
 
             var parseResult = parseTask.Result;
             var history = historyTask.Result;

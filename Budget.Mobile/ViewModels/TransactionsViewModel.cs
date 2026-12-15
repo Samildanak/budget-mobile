@@ -25,9 +25,29 @@ namespace Budget.Mobile.ViewModels
         private List<Depense> _listeComplete = new();
         private bool _isResetting;
         private Depense? _depenseEnEdition;
+        private Depense? _depenseASplit;
 
         public ObservableCollection<Depense> TransactionsAffichees { get; } = new();
-        public IReadOnlyList<CategoryOption> CategoriesOptions { get; }
+        public ObservableCollection<CategoryOption> CategoriesOptions { get; } = new();
+        public ObservableCollection<SplitPartRow> SplitParts { get; } = new();
+
+        // --- MODALE FRACTIONNEMENT (SPLIT) ---
+        [ObservableProperty] private bool _isSplitting;
+        [ObservableProperty] private string _splitSourceTitre = string.Empty;
+        [ObservableProperty] private decimal _splitMontantTotal;
+        [ObservableProperty] private decimal _splitResteARepartir;
+        [ObservableProperty] private bool _canConfirmSplit;
+        [ObservableProperty] private string _splitErreur = string.Empty;
+
+        public bool HasSplitErreur => !string.IsNullOrWhiteSpace(SplitErreur);
+        public string SplitResteTexte => Math.Abs(SplitResteARepartir) <= 0.01m
+            ? "✅ Répartition équilibrée (0,00 $ restant)"
+            : (SplitResteARepartir > 0m
+                ? $"⏳ Reste à répartir : {SplitResteARepartir:C}"
+                : $"⚠️ Dépassement : {Math.Abs(SplitResteARepartir):C}");
+        public Color SplitResteCouleur => Math.Abs(SplitResteARepartir) <= 0.01m
+            ? Color.FromArgb("#059669")
+            : (SplitResteARepartir > 0m ? Color.FromArgb("#D97706") : Color.FromArgb("#DC2626"));
 
         // --- FILTRES ---
         [ObservableProperty] private string _texteRecherche = string.Empty;
@@ -95,12 +115,27 @@ namespace Budget.Mobile.ViewModels
         public TransactionsViewModel(DepenseService service)
         {
             _service = service;
-            CategoriesOptions = Enum.GetValues(typeof(TypeCategorie))
-                .Cast<TypeCategorie>()
-                .Select(c => new CategoryOption(c))
-                .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
+            RafraichirCategoriesOptions();
         }
+
+        private void RafraichirCategoriesOptions()
+        {
+            var prevFiltre = CategorieFiltreOption?.Value;
+            CategoriesOptions.Clear();
+            foreach (var cat in CategoryHelper.GetAllCategories())
+                CategoriesOptions.Add(new CategoryOption(cat));
+
+            if (prevFiltre.HasValue)
+                CategorieFiltreOption = CategoriesOptions.FirstOrDefault(c => c.Value == prevFiltre.Value);
+        }
+
+        partial void OnSplitResteARepartirChanged(decimal value)
+        {
+            OnPropertyChanged(nameof(SplitResteTexte));
+            OnPropertyChanged(nameof(SplitResteCouleur));
+        }
+
+        partial void OnSplitErreurChanged(string value) => OnPropertyChanged(nameof(HasSplitErreur));
 
         partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(ShowEmptyState));
         partial void OnSoldeFiltreChanged(decimal value) => OnPropertyChanged(nameof(SoldeFiltreCouleur));
@@ -211,7 +246,12 @@ namespace Budget.Mobile.ViewModels
 
             try
             {
-                var data = await _service.GetDepensesAsync();
+                var catTask = _service.GetCategoriesAsync();
+                var dataTask = _service.GetDepensesAsync();
+                await Task.WhenAll(catTask, dataTask);
+
+                RafraichirCategoriesOptions();
+                var data = dataTask.Result;
                 if (!string.IsNullOrWhiteSpace(_service.LastError))
                 {
                     MessageErreur = _service.LastError;
@@ -390,6 +430,141 @@ namespace Budget.Mobile.ViewModels
             IsEditing = false;
             _depenseEnEdition = null;
             Filtrer();
+        }
+
+        // --- FRACTIONNEMENT (SPLIT) ---
+
+        [RelayCommand]
+        private void OuvrirSplit(Depense? depense)
+        {
+            if (depense == null) return;
+            _depenseASplit = depense;
+            SplitMontantTotal = depense.Montant;
+            SplitSourceTitre = $"{depense.Description} • {depense.Montant:C}";
+            SplitErreur = string.Empty;
+
+            var activeOptions = CategoryHelper.GetActiveCategories()
+                .Select(c => new CategoryOption(c))
+                .ToList();
+            if (!activeOptions.Any(o => o.Value == depense.Categorie))
+                activeOptions.Insert(0, new CategoryOption(depense.Categorie));
+
+            decimal moitie1 = Math.Round(depense.Montant / 2m, 2);
+            decimal moitie2 = Math.Round(depense.Montant - moitie1, 2);
+
+            SplitParts.Clear();
+            SplitParts.Add(new SplitPartRow(
+                activeOptions,
+                RecalculerSplit,
+                activeOptions.FirstOrDefault(o => o.Value == depense.Categorie),
+                moitie1.ToString("0.00", CultureInfo.CurrentCulture),
+                depense.Description));
+            SplitParts.Add(new SplitPartRow(
+                activeOptions,
+                RecalculerSplit,
+                activeOptions.FirstOrDefault(o => o.Value != depense.Categorie) ?? activeOptions.FirstOrDefault(),
+                moitie2.ToString("0.00", CultureInfo.CurrentCulture),
+                depense.Description));
+
+            RecalculerSplit();
+            IsSplitting = true;
+        }
+
+        [RelayCommand]
+        private void AjouterPartSplit()
+        {
+            if (_depenseASplit == null) return;
+            var activeOptions = CategoryHelper.GetActiveCategories()
+                .Select(c => new CategoryOption(c))
+                .ToList();
+
+            string montantInitial = SplitResteARepartir > 0m
+                ? SplitResteARepartir.ToString("0.00", CultureInfo.CurrentCulture)
+                : string.Empty;
+
+            SplitParts.Add(new SplitPartRow(
+                activeOptions,
+                RecalculerSplit,
+                activeOptions.FirstOrDefault(),
+                montantInitial,
+                _depenseASplit.Description));
+
+            RecalculerSplit();
+        }
+
+        [RelayCommand]
+        private void SupprimerPartSplit(SplitPartRow? row)
+        {
+            if (row == null || SplitParts.Count <= 2) return;
+            SplitParts.Remove(row);
+            RecalculerSplit();
+        }
+
+        [RelayCommand]
+        private void FermerSplit()
+        {
+            IsSplitting = false;
+            _depenseASplit = null;
+            SplitParts.Clear();
+            SplitErreur = string.Empty;
+        }
+
+        private void RecalculerSplit()
+        {
+            var inputs = BuildSplitInputs();
+            var validation = SplitHelper.ValidateSplit(SplitMontantTotal, inputs);
+            SplitResteARepartir = validation.ResteARepartir;
+            CanConfirmSplit = validation.IsValid;
+        }
+
+        private List<SplitPartInput> BuildSplitInputs()
+        {
+            var list = new List<SplitPartInput>();
+            foreach (var row in SplitParts)
+            {
+                SplitHelper.TryParseMontant(row.MontantTexte, out decimal m);
+                list.Add(new SplitPartInput(
+                    row.SelectedCategoryOption?.Value ?? TypeCategorie.Autres,
+                    m,
+                    row.Description));
+            }
+            return list;
+        }
+
+        [RelayCommand]
+        private async Task ConfirmerSplitAsync()
+        {
+            if (_depenseASplit == null || IsBusy) return;
+
+            var inputs = BuildSplitInputs();
+            var validation = SplitHelper.ValidateSplit(SplitMontantTotal, inputs);
+            if (!validation.IsValid)
+            {
+                SplitErreur = validation.ErrorMessage ?? "Répartition invalide.";
+                return;
+            }
+
+            SplitErreur = string.Empty;
+            IsBusy = true;
+            try
+            {
+                bool ok = await _service.SplitDepenseAsync(_depenseASplit.Id, SplitHelper.ToApiParts(inputs));
+                if (!ok)
+                {
+                    SplitErreur = "Erreur serveur lors du fractionnement.";
+                    return;
+                }
+
+                IsSplitting = false;
+                _depenseASplit = null;
+                SplitParts.Clear();
+                IsBusy = false;
+                await ChargerDonnees();
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
         [RelayCommand]

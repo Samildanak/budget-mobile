@@ -44,6 +44,11 @@ namespace Budget.Mobile
                 {
                     await Dispatcher.DispatchAsync(NavigateToApiKeyPageAsync);
                 }
+                else
+                {
+                    // Synchronise les catégories dynamiques dès le démarrage en arrière-plan
+                    _ = _depenseService.GetCategoriesAsync();
+                }
             }
             catch (Exception ex)
             {

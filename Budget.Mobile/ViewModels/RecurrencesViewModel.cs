@@ -89,7 +89,7 @@ public partial class RecurrencesViewModel : ObservableObject
     public ObservableCollection<OccurrenceRow> EcheancesMois { get; } = new();
     public ObservableCollection<RecurrenceTemplateRow> ModelesAffiches { get; } = new();
 
-    public IReadOnlyList<CategoryOption> CategoriesOptions { get; }
+    public ObservableCollection<CategoryOption> CategoriesOptions { get; } = new();
     public IReadOnlyList<FrequenceOption> FrequencesOptions { get; }
     public IReadOnlyList<MoisOption> MoisOptions { get; }
 
@@ -162,11 +162,7 @@ public partial class RecurrencesViewModel : ObservableObject
         var now = DateTime.Today;
         _moisSelectionne = new DateTime(now.Year, now.Month, 1);
 
-        CategoriesOptions = Enum.GetValues(typeof(TypeCategorie))
-            .Cast<TypeCategorie>()
-            .Select(c => new CategoryOption(c))
-            .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        RafraichirCategoriesOptions();
 
         FrequencesOptions =
         [
@@ -187,6 +183,19 @@ public partial class RecurrencesViewModel : ObservableObject
         _editCategorieOption = CategoriesOptions.FirstOrDefault();
         _editFrequenceOption = FrequencesOptions[0];
         _editMoisAnnuelOption = MoisOptions[now.Month - 1];
+    }
+
+    private void RafraichirCategoriesOptions()
+    {
+        var previous = EditCategorieOption?.Value;
+        CategoriesOptions.Clear();
+        foreach (var cat in CategoryHelper.GetActiveCategories())
+        {
+            CategoriesOptions.Add(new CategoryOption(cat));
+        }
+
+        EditCategorieOption = CategoriesOptions.FirstOrDefault(c => previous.HasValue && c.Value == previous.Value)
+                              ?? CategoriesOptions.FirstOrDefault();
     }
 
     partial void OnMessageErreurChanged(string value) => OnPropertyChanged(nameof(HasErreur));
@@ -248,10 +257,12 @@ public partial class RecurrencesViewModel : ObservableObject
 
         try
         {
+            var catTask = _depenseService.GetCategoriesAsync();
             var recurrencesTask = _depenseService.GetRecurrencesAsync();
             var depensesTask = _depenseService.GetDepensesAsync();
-            await Task.WhenAll(recurrencesTask, depensesTask);
+            await Task.WhenAll(catTask, recurrencesTask, depensesTask);
 
+            RafraichirCategoriesOptions();
             _tousModeles = recurrencesTask.Result;
             _toutesDepenses = depensesTask.Result;
 

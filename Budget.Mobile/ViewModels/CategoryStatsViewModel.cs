@@ -21,7 +21,7 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
 
     public GlobalIncomeExpenseHistogramDrawable GlobalHistogramDrawable { get; } = new();
     public MonthlyCategoryHistogramDrawable HistogramDrawable { get; } = new();
-    public IReadOnlyList<CategoryOption> CategoriesDisponibles { get; }
+    public ObservableCollection<CategoryOption> CategoriesDisponibles { get; } = new();
     public ObservableCollection<Depense> TransactionsFantomesAnnee { get; } = new();
     public ObservableCollection<MonthStatRow> DetailsMensuelsCategorie { get; } = new();
 
@@ -120,15 +120,21 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
         _service = service;
         _anneeSelectionnee = DateTime.Now.Year;
 
-        CategoriesDisponibles = Enum.GetValues(typeof(TypeCategorie))
-            .Cast<TypeCategorie>()
-            .Where(c => c != TypeCategorie.Salaire)
-            .Select(c => new CategoryOption(c))
-            .OrderBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        RafraichirCategoriesDisponibles();
+    }
 
-        _selectedCategory = CategoriesDisponibles.FirstOrDefault(c => c.Value == TypeCategorie.Alimentation)
-                            ?? CategoriesDisponibles.FirstOrDefault();
+    private void RafraichirCategoriesDisponibles()
+    {
+        var previousValue = SelectedCategory?.Value;
+        CategoriesDisponibles.Clear();
+        foreach (var cat in CategoryHelper.GetAllCategories().Where(c => c != TypeCategorie.Salaire))
+        {
+            CategoriesDisponibles.Add(new CategoryOption(cat));
+        }
+
+        SelectedCategory = CategoriesDisponibles.FirstOrDefault(c => previousValue.HasValue && c.Value == previousValue.Value)
+                           ?? CategoriesDisponibles.FirstOrDefault(c => c.Value == TypeCategorie.Alimentation)
+                           ?? CategoriesDisponibles.FirstOrDefault();
     }
 
     partial void OnIsGlobalModeChanged(bool value)
@@ -194,11 +200,13 @@ public partial class CategoryStatsViewModel : ObservableObject, IQueryAttributab
 
         try
         {
+            var catTask = _service.GetCategoriesAsync();
             var depensesTask = _service.GetDepensesAsync();
             var histTask = _service.GetBudgetHistoriqueAsync();
 
-            await Task.WhenAll(depensesTask, histTask);
+            await Task.WhenAll(catTask, depensesTask, histTask);
 
+            RafraichirCategoriesDisponibles();
             _toutesDepenses = depensesTask.Result ?? new List<Depense>();
             _historiqueObjectifs = histTask.Result ?? new List<ObjectifHistorique>();
 
