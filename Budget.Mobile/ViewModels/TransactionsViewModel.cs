@@ -60,6 +60,8 @@ namespace Budget.Mobile.ViewModels
         [ObservableProperty] private bool _afficherFantomes = true;
         [ObservableProperty] private bool _isBusy;
         [ObservableProperty] private string _messageErreur = string.Empty;
+        [ObservableProperty] private bool _isOfflineCache;
+        [ObservableProperty] private string _offlineNoticeText = string.Empty;
 
         // --- TOTAUX FILTRÉS ---
         [ObservableProperty] private int _nombreFiltre;
@@ -256,6 +258,8 @@ namespace Budget.Mobile.ViewModels
                 {
                     MessageErreur = _service.LastError;
                 }
+                IsOfflineCache = _service.IsUsingOfflineCache;
+                OfflineNoticeText = _service.OfflineBannerMessage;
                 _listeComplete = data.OrderByDescending(d => d.Date_Depense).ThenByDescending(d => d.Id).ToList();
                 Filtrer();
             }
@@ -267,6 +271,39 @@ namespace Budget.Mobile.ViewModels
             finally
             {
                 IsBusy = false;
+            }
+        }
+
+        [RelayCommand]
+        private async Task ExporterCsv()
+        {
+            if (TransactionsAffichees.Count == 0)
+            {
+                if (Shell.Current != null)
+                    await Shell.Current.DisplayAlert("Export CSV", "Aucune transaction à exporter avec les filtres actuels.", "OK");
+                return;
+            }
+
+            string csv = CsvExportHelper.BuildTransactionsCsv(TransactionsAffichees);
+            string fileName = CsvExportHelper.BuildSuggestedFileName("budget-transactions", DateTime.Now, "csv");
+
+            var (success, path, error) = await FileExportHelper.SaveAndShareTextFileAsync(
+                fileName,
+                csv,
+                "Exporter les transactions (CSV)");
+
+            if (Shell.Current == null) return;
+
+            if (success)
+            {
+                await Shell.Current.DisplayAlert(
+                    "Export CSV réussi",
+                    $"{TransactionsAffichees.Count} transaction(s) exportée(s) (format Excel français UTF-8).\n\nFichier : {path}",
+                    "OK");
+            }
+            else
+            {
+                await Shell.Current.DisplayAlert("Erreur d'export", error ?? "Impossible d'exporter le fichier CSV.", "OK");
             }
         }
 

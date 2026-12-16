@@ -20,13 +20,25 @@ namespace Budget.Mobile.Services
 
         private readonly HttpClient _httpClient;
         private readonly ApiKeyStorageService _apiKeyStorage;
+        private readonly string _cacheDir;
 
         public string? LastError { get; private set; }
+        public bool IsUsingOfflineCache { get; private set; }
+        public DateTime? LastCacheTimestampUtc { get; private set; }
+
+        public string OfflineBannerMessage => IsUsingOfflineCache
+            ? (LastCacheTimestampUtc.HasValue
+                ? $"📡 Mode hors-ligne — données en cache du {LastCacheTimestampUtc.Value.ToLocalTime():dd/MM à HH:mm} (lecture seule)"
+                : "📡 Mode hors-ligne — données en cache (lecture seule)")
+            : string.Empty;
+
         public event EventHandler? UnauthorizedDetected;
+        public event EventHandler? OfflineStateChanged;
 
         public DepenseService(ApiKeyStorageService apiKeyStorage)
         {
             _apiKeyStorage = apiKeyStorage;
+            _cacheDir = Path.Combine(FileSystem.AppDataDirectory, "offline-cache");
 
             var authHandler = new ApiKeyDelegatingHandler(
                 _apiKeyStorage,
@@ -74,13 +86,36 @@ namespace Budget.Mobile.Services
             }
         }
 
+        private void MarkOnline()
+        {
+            if (IsUsingOfflineCache)
+            {
+                IsUsingOfflineCache = false;
+                OfflineStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        private void MarkOfflineFromCache(DateTime? savedAtUtc)
+        {
+            bool changed = !IsUsingOfflineCache || LastCacheTimestampUtc != savedAtUtc;
+            IsUsingOfflineCache = true;
+            if (savedAtUtc.HasValue)
+                LastCacheTimestampUtc = savedAtUtc;
+
+            if (changed)
+                OfflineStateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public async Task<List<Depense>> GetDepensesAsync()
         {
             LastError = null;
             try
             {
                 var depenses = await _httpClient.GetFromJsonAsync<List<Depense>>("api/depenses");
-                return depenses ?? new List<Depense>();
+                var list = depenses ?? new List<Depense>();
+                LocalJsonCacheHelper.Save(_cacheDir, "depenses", list);
+                MarkOnline();
+                return list;
             }
             catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
             {
@@ -90,8 +125,14 @@ namespace Budget.Mobile.Services
             }
             catch (Exception ex)
             {
-                LastError = "Impossible de joindre le serveur. Vérifiez votre connexion.";
                 System.Diagnostics.Debug.WriteLine($"ERREUR API GetDepensesAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<Depense>>(_cacheDir, "depenses", out var cached, out var savedAt) && cached != null)
+                {
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
+
+                LastError = "Impossible de joindre le serveur. Vérifiez votre connexion.";
                 return new List<Depense>();
             }
         }
@@ -224,11 +265,20 @@ namespace Budget.Mobile.Services
             {
                 var result = await _httpClient.GetFromJsonAsync<List<ObjectifHistorique>>("api/depenses/budget/historique");
                 if (result != null && result.Count > 0)
+                {
+                    LocalJsonCacheHelper.Save(_cacheDir, "budget-historique", result);
+                    MarkOnline();
                     return result;
+                }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Fallback GetBudgetHistoriqueAsync (API non encore redéployée ?) : {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Fallback GetBudgetHistoriqueAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<ObjectifHistorique>>(_cacheDir, "budget-historique", out var cached, out var savedAt) && cached != null)
+                {
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
             }
 
             // Repli rétrocompatible vers GetBudgetDefinitionAsync si l'endpoint historique n'est pas encore déployé
@@ -260,15 +310,25 @@ namespace Budget.Mobile.Services
         public async Task<IEnumerable<ResumeMois>> GetResumeAnnuelAsync(int annee)
         {
             LastError = null;
+            string cacheKey = $"resume-annuel-{annee}";
             try
             {
                 var result = await _httpClient.GetFromJsonAsync<List<ResumeMois>>($"api/depenses/calendrier/{annee}");
-                return result ?? new List<ResumeMois>();
+                var list = result ?? new List<ResumeMois>();
+                LocalJsonCacheHelper.Save(_cacheDir, cacheKey, list);
+                MarkOnline();
+                return list;
             }
             catch (Exception ex)
             {
-                LastError = "Impossible de charger le bilan annuel depuis le serveur.";
                 System.Diagnostics.Debug.WriteLine($"ERREUR API GetResumeAnnuelAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<ResumeMois>>(_cacheDir, cacheKey, out var cached, out var savedAt) && cached != null)
+                {
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
+
+                LastError = "Impossible de charger le bilan annuel depuis le serveur.";
                 return new List<ResumeMois>();
             }
         }
@@ -278,11 +338,19 @@ namespace Budget.Mobile.Services
             try
             {
                 var response = await _httpClient.GetFromJsonAsync<List<Projet>>("api/projets");
-                return response ?? new List<Projet>();
+                var list = response ?? new List<Projet>();
+                LocalJsonCacheHelper.Save(_cacheDir, "projets", list);
+                MarkOnline();
+                return list;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Erreur GetProjetsAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<Projet>>(_cacheDir, "projets", out var cached, out var savedAt) && cached != null)
+                {
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
                 return new List<Projet>();
             }
         }
@@ -365,11 +433,19 @@ namespace Budget.Mobile.Services
             try
             {
                 var list = await _httpClient.GetFromJsonAsync<List<TransactionRecurrente>>("api/recurrences");
-                return list ?? new List<TransactionRecurrente>();
+                var result = list ?? new List<TransactionRecurrente>();
+                LocalJsonCacheHelper.Save(_cacheDir, "recurrences", result);
+                MarkOnline();
+                return result;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Erreur GetRecurrencesAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<TransactionRecurrente>>(_cacheDir, "recurrences", out var cached, out var savedAt) && cached != null)
+                {
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
                 return new List<TransactionRecurrente>();
             }
         }
@@ -441,12 +517,20 @@ namespace Budget.Mobile.Services
                 if (list != null && list.Count > 0)
                 {
                     CategoryHelper.UpdateFromServer(list);
+                    LocalJsonCacheHelper.Save(_cacheDir, "categories", list);
+                    MarkOnline();
                     return list;
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Erreur GetCategoriesAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<CategorieItem>>(_cacheDir, "categories", out var cached, out var savedAt) && cached != null && cached.Count > 0)
+                {
+                    CategoryHelper.UpdateFromServer(cached);
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
             }
 
             return CategoryHelper.GetAllItems(includeArchived: true).ToList();
@@ -538,11 +622,19 @@ namespace Budget.Mobile.Services
             try
             {
                 var list = await _httpClient.GetFromJsonAsync<List<RegleExclusionPdf>>("api/regles-exclusion-pdf");
-                return list ?? new List<RegleExclusionPdf>();
+                var result = list ?? new List<RegleExclusionPdf>();
+                LocalJsonCacheHelper.Save(_cacheDir, "regles-exclusion-pdf", result);
+                MarkOnline();
+                return result;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Erreur GetReglesExclusionPdfAsync : {ex.Message}");
+                if (LocalJsonCacheHelper.TryLoad<List<RegleExclusionPdf>>(_cacheDir, "regles-exclusion-pdf", out var cached, out var savedAt) && cached != null)
+                {
+                    MarkOfflineFromCache(savedAt);
+                    return cached;
+                }
                 return new List<RegleExclusionPdf>();
             }
         }
@@ -598,6 +690,44 @@ namespace Budget.Mobile.Services
             {
                 System.Diagnostics.Debug.WriteLine($"Erreur DeleteRegleExclusionPdfAsync : {ex.Message}");
                 return false;
+            }
+        }
+
+        // --- SAUVEGARDE COMPLÈTE JSON ---
+
+        public async Task<(string? JsonContent, string? ErrorMessage)> DownloadBackupJsonAsync()
+        {
+            try
+            {
+                using var response = await _httpClient.GetAsync("api/backup/export");
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                    return (null, "Clé API manquante ou invalide.");
+
+                if (!response.IsSuccessStatusCode)
+                    return (null, $"Le serveur a répondu {(int)response.StatusCode}.");
+
+                string rawJson = await response.Content.ReadAsStringAsync();
+                if (string.IsNullOrWhiteSpace(rawJson))
+                    return (null, "La sauvegarde renvoyée par le serveur est vide.");
+
+                // Reformatage lisible pour archivage manuel
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(rawJson);
+                    string pretty = System.Text.Json.JsonSerializer.Serialize(
+                        doc,
+                        new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                    return (pretty, null);
+                }
+                catch
+                {
+                    return (rawJson, null);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Erreur DownloadBackupJsonAsync : {ex.Message}");
+                return (null, "Impossible de joindre le serveur pour télécharger la sauvegarde.");
             }
         }
     }

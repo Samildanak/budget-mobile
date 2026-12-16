@@ -36,7 +36,8 @@ public static class HelpTexts
         "Retrouvez et gérez toutes vos transactions :\n\n" +
         "• Recherchez par description/catégorie, filtrez par période rapide (Ce mois, 3 mois, Cette année, Tout) ou cochez/décochez Revenus, Dépenses et Fantômes.\n" +
         "• La barre de totaux se recalcule en direct selon vos filtres.\n" +
-        "• Sur chaque ligne : ✏️ modifier, 👻 basculer fantôme/normale, 🗑️ supprimer (ou glissez vers la gauche sur téléphone).";
+        "• Cliquez « 📊 CSV » pour exporter exactement les transactions affichées dans un fichier compatible Excel (UTF-8).\n" +
+        "• Sur chaque ligne : ✏️ modifier, ✂️ fractionner, 👻 basculer fantôme/normale, 🗑️ supprimer (ou glissez vers la gauche sur téléphone).";
 
     public const string BudgetGuide =
         "Suivez vos dépenses par rapport aux plafonds mensuels fixés :\n\n" +

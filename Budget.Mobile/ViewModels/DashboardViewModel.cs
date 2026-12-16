@@ -26,6 +26,8 @@ namespace Budget.Mobile.ViewModels
         [ObservableProperty] private Chart? _graphiqueDepenses;
         [ObservableProperty] private bool _isBusy;
         [ObservableProperty] private string _messageErreur = string.Empty;
+        [ObservableProperty] private bool _isOfflineCache;
+        [ObservableProperty] private string _offlineNoticeText = string.Empty;
         [ObservableProperty] private int _nombreEcheancesEnAttente;
         [ObservableProperty] private string _echeancesBandeauTexte = string.Empty;
 
@@ -203,6 +205,8 @@ namespace Budget.Mobile.ViewModels
                 {
                     MessageErreur = _depenseService.LastError;
                 }
+                IsOfflineCache = _depenseService.IsUsingOfflineCache;
+                OfflineNoticeText = _depenseService.OfflineBannerMessage;
 
                 MettreAJourAffichageMois();
             }

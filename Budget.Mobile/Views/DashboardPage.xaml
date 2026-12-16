@@ -34,6 +34,32 @@
                 </Grid>
             </Border>
 
+            <!-- Bandeau mode hors-ligne (cache local) -->
+            <Border IsVisible="{Binding IsOfflineCache}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="#F59E0B"
+                    StrokeThickness="1"
+                    BackgroundColor="#FFFBEB"
+                    Padding="12,8">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                    <Label Grid.Column="0"
+                           Text="{Binding OfflineNoticeText}"
+                           TextColor="#92400E"
+                           FontAttributes="Bold"
+                           FontSize="12"
+                           VerticalOptions="Center" />
+                    <Button Grid.Column="1"
+                            Text="Actualiser"
+                            Command="{Binding ChargerDonneesCommand}"
+                            BackgroundColor="#D97706"
+                            TextColor="White"
+                            FontSize="11"
+                            HeightRequest="30"
+                            Padding="10,0"
+                            CornerRadius="8" />
+                </Grid>
+            </Border>
+
             <!-- Bandeau échéances fixes en attente -->
             <Border IsVisible="{Binding HasEcheancesEnAttente}"
                     StrokeShape="RoundRectangle 12"

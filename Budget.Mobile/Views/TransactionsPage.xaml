@@ -18,27 +18,52 @@
     <Grid>
         <Grid RowDefinitions="Auto, Auto, Auto, *" Padding="{OnIdiom Desktop=16, Default=10}" RowSpacing="10" MaximumWidthRequest="1150">
 
-            <!-- Bandeau d'erreur -->
-            <Border Grid.Row="0"
-                    IsVisible="{Binding HasErreur}"
-                    Style="{StaticResource ErrorBannerBorder}">
-                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
-                    <Label Grid.Column="0"
-                           Text="{Binding MessageErreur}"
-                           TextColor="{StaticResource DangerDark}"
-                           FontAttributes="Bold"
-                           VerticalOptions="Center" />
-                    <Button Grid.Column="1"
-                            Text="Réessayer"
-                            Command="{Binding ChargerDonneesCommand}"
-                            BackgroundColor="{StaticResource Danger}"
-                            TextColor="White"
-                            FontSize="12"
-                            HeightRequest="34"
-                            Padding="12,0"
-                            CornerRadius="8" />
-                </Grid>
-            </Border>
+            <!-- Bandeau d'erreur ou mode hors-ligne -->
+            <VerticalStackLayout Grid.Row="0" Spacing="6">
+                <Border IsVisible="{Binding HasErreur}" Style="{StaticResource ErrorBannerBorder}">
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                        <Label Grid.Column="0"
+                               Text="{Binding MessageErreur}"
+                               TextColor="{StaticResource DangerDark}"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                        <Button Grid.Column="1"
+                                Text="Réessayer"
+                                Command="{Binding ChargerDonneesCommand}"
+                                BackgroundColor="{StaticResource Danger}"
+                                TextColor="White"
+                                FontSize="12"
+                                HeightRequest="34"
+                                Padding="12,0"
+                                CornerRadius="8" />
+                    </Grid>
+                </Border>
+
+                <Border IsVisible="{Binding IsOfflineCache}"
+                        StrokeShape="RoundRectangle 10"
+                        Stroke="#F59E0B"
+                        StrokeThickness="1"
+                        BackgroundColor="#FFFBEB"
+                        Padding="12,8">
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                        <Label Grid.Column="0"
+                               Text="{Binding OfflineNoticeText}"
+                               TextColor="#92400E"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                        <Button Grid.Column="1"
+                                Text="Actualiser"
+                                Command="{Binding ChargerDonneesCommand}"
+                                BackgroundColor="#D97706"
+                                TextColor="White"
+                                FontSize="11"
+                                HeightRequest="30"
+                                Padding="10,0"
+                                CornerRadius="8" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
 
             <!-- Carte Filtres : Recherche + Période + Catégorie + Types -->
             <Border Grid.Row="1" Style="{StaticResource CardBorder}">
@@ -80,6 +105,18 @@
                                                Grid.Column="{OnIdiom Desktop=2, Default=1}"
                                                Spacing="6"
                                                VerticalOptions="Center">
+                            <Button Text="📊 CSV"
+                                    Command="{Binding ExporterCsvCommand}"
+                                    BackgroundColor="#ECFDF5"
+                                    BorderColor="#10B981"
+                                    BorderWidth="1"
+                                    TextColor="#065F46"
+                                    FontAttributes="Bold"
+                                    FontSize="12"
+                                    HeightRequest="42"
+                                    Padding="12,0"
+                                    CornerRadius="10"
+                                    ToolTipProperties.Text="Exporter les transactions filtrées au format CSV (Excel)" />
                             <Button Text="Réinitialiser"
                                     Command="{Binding ResetFiltresCommand}"
                                     Style="{StaticResource SecondaryButton}"

@@ -1,4 +1,5 @@
-﻿using Budget.Mobile.Services;
+﻿using Budget.Mobile.Helpers;
+using Budget.Mobile.Services;
 using Budget.Mobile.Views;
 using System.Diagnostics;
 
@@ -32,7 +33,22 @@ namespace Budget.Mobile
             Routing.RegisterRoute(nameof(ImportPdfPage), typeof(ImportPdfPage));
 
             _depenseService.UnauthorizedDetected += OnUnauthorizedDetected;
+            _depenseService.OfflineStateChanged += OnOfflineStateChanged;
             Loaded += OnShellLoaded;
+        }
+
+        private void OnOfflineStateChanged(object? sender, EventArgs e)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                OfflineBadge.IsVisible = _depenseService.IsUsingOfflineCache;
+                if (_depenseService.IsUsingOfflineCache)
+                {
+                    OfflineBadgeLabel.Text = _depenseService.LastCacheTimestampUtc.HasValue
+                        ? $"📡 Hors-ligne (cache {_depenseService.LastCacheTimestampUtc.Value.ToLocalTime():dd/MM HH:mm})"
+                        : "📡 Mode hors-ligne (cache)";
+                }
+            });
         }
 
         private async void OnShellLoaded(object? sender, EventArgs e)
@@ -66,6 +82,43 @@ namespace Budget.Mobile
         {
             FlyoutIsPresented = false;
             await CheckForUpdateAsync(userInitiated: true);
+        }
+
+        private async void OnDownloadBackupClicked(object? sender, EventArgs e)
+        {
+            FlyoutIsPresented = false;
+            try
+            {
+                var (json, error) = await _depenseService.DownloadBackupJsonAsync();
+                if (string.IsNullOrWhiteSpace(json))
+                {
+                    await DisplayAlert("Sauvegarde JSON", error ?? "Impossible de générer la sauvegarde.", "OK");
+                    return;
+                }
+
+                string fileName = CsvExportHelper.BuildSuggestedFileName("budget-backup", DateTime.Now, "json");
+                var (ok, path, saveErr) = await FileExportHelper.SaveAndShareTextFileAsync(
+                    fileName,
+                    json,
+                    "Sauvegarde complète BudgetApp (JSON)");
+
+                if (ok)
+                {
+                    await DisplayAlert(
+                        "Sauvegarde réussie",
+                        $"Toutes vos données (transactions, catégories, budgets, projets, charges fixes et règles PDF) ont été sauvegardées.\n\nFichier : {path}",
+                        "OK");
+                }
+                else
+                {
+                    await DisplayAlert("Erreur sauvegarde", saveErr ?? "Impossible d'enregistrer le fichier.", "OK");
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Erreur OnDownloadBackupClicked : {ex.Message}");
+                await DisplayAlert("Erreur", $"Impossible de créer la sauvegarde : {ex.Message}", "OK");
+            }
         }
 
         private async Task CheckForUpdateAsync(bool userInitiated)
